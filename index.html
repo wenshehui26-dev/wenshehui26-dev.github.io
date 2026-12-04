@@ -1,151 +1,122 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>易知阁 · AI命理解读</title>
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  body {
-    background: #0a0a0a;
-    color: #e8d5a3;
-    font-family: 'STSong', 'SimSun', serif;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-  }
-  .logo {
-    font-size: 48px;
-    letter-spacing: 8px;
-    margin-bottom: 8px;
-    color: #c9a84c;
-  }
-  .subtitle {
-    font-size: 14px;
-    letter-spacing: 4px;
-    color: #7a6a4a;
-    margin-bottom: 60px;
-  }
-  .divider {
-    width: 200px;
-    height: 1px;
-    background: linear-gradient(to right, transparent, #c9a84c, transparent);
-    margin-bottom: 60px;
-  }
-  .cards {
-    display: flex;
-    gap: 40px;
-    flex-wrap: wrap;
-    justify-content: center;
-    padding: 0 20px;
-  }
-  .card {
-    background: linear-gradient(135deg, #1a1508, #0f0f0f);
-    border: 1px solid #3a2e1a;
-    border-radius: 16px;
-    padding: 40px 32px;
-    width: 280px;
-    text-align: center;
-    text-decoration: none;
-    color: inherit;
-    transition: all 0.3s ease;
-    cursor: pointer;
-  }
-  .card:hover {
-    border-color: #c9a84c;
-    transform: translateY(-4px);
-    box-shadow: 0 12px 40px rgba(201, 168, 76, 0.15);
-  }
-  .card-icon { font-size: 48px; margin-bottom: 16px; }
-  .card-title {
-    font-size: 24px;
-    letter-spacing: 4px;
-    color: #c9a84c;
-    margin-bottom: 8px;
-  }
-  .card-en {
-    font-size: 11px;
-    letter-spacing: 3px;
-    color: #5a4a2a;
-    margin-bottom: 20px;
-    font-family: sans-serif;
-  }
-  .card-desc {
-    font-size: 14px;
-    color: #8a7a5a;
-    line-height: 1.8;
-    margin-bottom: 24px;
-  }
-  .card-btn {
-    display: inline-block;
-    padding: 10px 28px;
-    border: 1px solid #c9a84c;
-    border-radius: 24px;
-    font-size: 13px;
-    color: #c9a84c;
-    letter-spacing: 2px;
-    transition: all 0.3s;
-  }
-  .card:hover .card-btn {
-    background: #c9a84c;
-    color: #0a0a0a;
-  }
-  .tag-free {
-    display: inline-block;
-    background: #1a3a1a;
-    color: #4a9a4a;
-    font-size: 11px;
-    padding: 2px 10px;
-    border-radius: 10px;
-    margin-bottom: 16px;
-    font-family: sans-serif;
-  }
-  .tag-pay {
-    display: inline-block;
-    background: #3a1a0a;
-    color: #c9a84c;
-    font-size: 11px;
-    padding: 2px 10px;
-    border-radius: 10px;
-    margin-bottom: 16px;
-    font-family: sans-serif;
-  }
-  .footer {
-    margin-top: 80px;
-    font-size: 12px;
-    color: #3a3020;
-    letter-spacing: 2px;
-  }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101828">
+  <meta name="description" content="以温柔、清晰的方式阅读你的八字命盘与人生节奏。">
+  <title>易知阁｜八字、爱情运、财运与合盘</title>
+  <link rel="canonical" href="https://yizhige.top/">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="易知阁">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:title" content="易知阁｜八字、爱情运、财运与合盘">
+  <meta property="og:description" content="以温柔、清晰的方式阅读你的八字命盘与人生节奏。">
+  <link rel="stylesheet" href="./assets/site.css">
+  <script src="./assets/site.js" defer></script>
 </head>
-<body>
+<body class="home-page">
+  <div class="app-shell">
+    <header class="top-header">
+      <a class="wordmark" href="./" aria-label="易知阁首页"><span class="brand-mark" aria-hidden="true">✦</span><span>易知阁</span></a>
+      <button class="header-cta" type="button" data-open-birth>开始分析 <span aria-hidden="true">↗</span></button>
+    </header>
+    <nav class="topic-nav" aria-label="分析分类">
+      <a class="active" href="#home">首页</a><a href="#fortune">综合</a><a href="#love">恋爱</a><a href="#matching">合盘</a><a href="#wealth">财运</a><a href="#faq">常见问题</a>
+    </nav>
 
-<div class="logo">易 知 阁</div>
-<div class="subtitle">AI · 命理解读</div>
-<div class="divider"></div>
+    <main id="home" class="home-main">
+      <section class="hero-section" aria-labelledby="hero-title">
+        <div class="hero-heading"><span class="eyebrow">命盘探索 · 个人解读</span><h1 id="hero-title">读懂命盘，<br><em>遇见更好的自己</em></h1><p>从出生的时刻出发，找回属于你的生活节奏。</p><button class="gold-button" type="button" data-open-birth>输入出生资料，免费开始 <span aria-hidden="true">→</span></button></div>
+        <div class="featured-track" aria-label="命理服务推荐">
+          <article class="featured-card featured-one"><div class="orbit orbit-a"></div><div class="orbit orbit-b"></div><span class="card-kicker">01 / 八字命盘</span><span class="feature-symbol">八字</span><div class="feature-copy"><span>命盘解析</span><h2>你的天赋，<br>藏在出生的时刻</h2><p>以八字与五行为线索，展开专属于你的解读。</p></div></article>
+          <article class="featured-card featured-two"><div class="moon-art"><i></i><b></b><span>乙</span></div><span class="card-kicker">02 / 爱情与时机</span><div class="feature-copy"><span>感情与人生节奏</span><h2>在关系里，<br>看见真实的自己</h2><p>探索情感模式与相遇的时机。</p></div></article>
+          <article class="featured-card featured-three"><div class="star-map"><i>✦</i><b>木</b><em>水</em><span>火</span><small>金</small></div><span class="card-kicker">03 / 五行平衡</span><div class="feature-copy"><span>五行平衡</span><h2>找到你的<br>内在力量</h2><p>理解优势，也看见可以调整的方向。</p></div></article>
+        </div>
+        <div class="hero-dots" aria-hidden="true"><i class="selected"></i><i></i><i></i><span>01 <b>/</b> 10</span></div>
+      </section>
 
-<div class="cards">
-  <a class="card" href="/shouxiang/">
-    <div class="card-icon">🤲</div>
-    <div class="card-title">命 纹</div>
-    <div class="card-en">PALM READING</div>
-    <div class="card-desc">上传手掌照片<br>AI深度解读手相<br>揭示性格与命运密码</div>
-    <div class="card-btn">✦ 开始解读</div>
-  </a>
+      <section class="catalog-section" id="fortune">
+        <div class="section-heading"><div><span class="eyebrow">热门探索</span><h2>最多人探索的命理服务</h2></div><button class="round-arrow" type="button" data-open-birth aria-label="查看更多">→</button></div>
+        <div class="card-track" id="popular-cards"></div>
+      </section>
+      <section class="catalog-section" id="love">
+        <div class="section-heading"><div><span class="eyebrow">爱情与关系</span><h2>恋爱不顺时，先看懂自己</h2></div><button class="round-arrow" type="button" data-open-birth aria-label="查看更多">→</button></div>
+        <div class="card-track" id="love-cards"></div>
+      </section>
+      <section class="rank-section" id="matching">
+        <div class="section-heading"><div><span class="eyebrow">深度探索</span><h2>值得一读的命盘主题</h2></div></div>
+        <div id="rank-list" class="rank-list"></div>
+      </section>
+      <section class="reviews-section">
+        <div class="section-heading"><div><span class="eyebrow">读者分享</span><h2>读者的命理笔记 <span class="sparkle">✦</span></h2></div><button class="round-arrow" type="button" aria-label="更多分享">→</button></div>
+        <p class="section-intro">每段命盘解读，都是重新理解自己的起点。</p>
+        <div id="review-list" class="review-list"></div>
+      </section>
+      <section class="catalog-section" id="wealth">
+        <div class="section-heading"><div><span class="eyebrow">财运与职涯</span><h2>财运与人生方向</h2></div><button class="round-arrow" type="button" data-open-birth aria-label="查看更多">→</button></div>
+        <div class="card-track" id="life-cards"></div>
+      </section>
+      <section class="faq-section" id="faq">
+        <div class="section-heading"><div><span class="eyebrow">常见疑问</span><h2>常见问题</h2></div></div>
+        <div class="faq-list">
+          <details><summary>八字分析需要准备哪些资料？<span>＋</span></summary><p>准备出生年月日、出生时间与性别即可。若不确定出生时辰，可选择「不确定」，时柱会显示待补，其余三柱照常排出。</p></details>
+          <details><summary>免费分析会包含哪些内容？<span>＋</span></summary><p>可先了解四柱、日主、十神、藏干、纳音、神煞与大运的基本排列。</p></details>
+          <details><summary>命盘结果可以作为重大决定依据吗？<span>＋</span></summary><p>命理解读仅供自我探索与娱乐参考，请勿取代专业医疗、法律、财务意见或个人判断。</p></details>
+          <details><summary>我的出生资料会被保存吗？<span>＋</span></summary><p>出生资料会发送至排盘接口计算，接口只做计算、不存入数据库。页面本身不保存任何个人资料。</p></details>
+        </div>
+        <button class="outline-button" type="button" data-open-chat>还有问题？联系客服中心 <span>→</span></button>
+      </section>
+    </main>
 
-  <a class="card" href="/bazi/">
-    <div class="card-icon">☯</div>
-    <div class="tag-pay">积分制</div>
-    <div class="card-title">命 局</div>
-    <div class="card-en">BAZI READING</div>
-    <div class="card-desc">输入生辰八字<br>四柱命盘深度解析<br>洞悉运格与人生密码</div>
-    <div class="card-btn">✦ 起卦排盘</div>
-  </a>
-</div>
+    <footer class="site-footer">
+      <div class="footer-brand"><span class="brand-mark">✦</span>易知阁</div>
+      <p>以传统智慧为灵感，陪你整理人生的线索。</p>
+      <div class="footer-links"><a href="./jiaobei-tw/">掷筊问心</a><a href="./terms-tw/">使用条款</a><a href="./privacy-tw/">隐私权政策</a></div>
+      <p class="footer-note">命理解读仅供娱乐与自我探索参考，并非专业建议。</p>
+      <small>© 2026 易知阁体验版</small>
+    </footer>
 
-<div class="footer">易知阁 · Powered by Claude AI</div>
+    <nav class="bottom-nav" aria-label="主要功能">
+      <a class="bottom-item selected" href="./" aria-current="page"><span class="nav-icon">⌂</span><span>首页</span></a>
+      <button class="bottom-item" type="button" data-open-chat><span class="nav-icon">✧</span><span>提问</span></button>
+      <button class="bottom-item" type="button" data-open-search><span class="nav-icon">⌕</span><span>搜寻</span></button>
+      <a class="bottom-item" href="./api/auth/line/login/"><span class="nav-icon">◉</span><span>我的</span></a>
+    </nav>
+  </div>
 
+  <div class="promo-overlay open" id="promo-overlay" aria-hidden="false">
+    <section class="promo-dialog" role="dialog" aria-modal="true" aria-labelledby="promo-title">
+      <div class="promo-art" aria-hidden="true"><span class="promo-orbit"></span><span class="promo-spark">✦</span><span class="promo-seal">初</span><div><small>初次探索小礼</small><strong id="promo-title">为初次探索<br>留一份小小礼遇</strong><i>从认识自己的第一步开始</i></div></div>
+      <a class="promo-cta" href="./api/auth/line/login/">看看体验礼遇 <span>→</span></a>
+      <div class="promo-actions"><button type="button" data-dismiss-promo>今天先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
+    </section>
+  </div>
+  <div class="overlay" id="birth-overlay" aria-hidden="true">
+    <section class="birth-dialog" role="dialog" aria-modal="true" aria-labelledby="birth-title">
+      <button class="dialog-close" type="button" data-close-birth aria-label="关闭">×</button>
+      <span class="eyebrow">你的个人命盘</span><h2 id="birth-title">开始免费八字分析</h2><p class="dialog-lead">填写出生资料，看看命盘里的五行线索。</p>
+      <form id="birth-form">
+        <label>出生日期<input name="birthDate" type="date" required max="2026-12-31"></label>
+        <label>出生时间<select name="birthTime"><option value="unknown">不确定／不知道</option><option>子时（23:00–00:59）</option><option>丑时（01:00–02:59）</option><option>寅时（03:00–04:59）</option><option>卯时（05:00–06:59）</option><option>辰时（07:00–08:59）</option><option>巳时（09:00–10:59）</option><option>午时（11:00–12:59）</option><option>未时（13:00–14:59）</option><option>申时（15:00–16:59）</option><option>酉时（17:00–18:59）</option><option>戌时（19:00–20:59）</option><option>亥时（21:00–22:59）</option></select></label>
+        <label>性别（选填）<select name="gender"><option>不指定</option><option>女性</option><option>男性</option><option>其他</option></select></label>
+        <label>称呼（选填）<input name="displayName" type="text" placeholder="如何称呼你？" maxlength="20"></label>
+        <button class="gold-button full-width" type="submit">查看我的命盘 <span>→</span></button>
+      </form>
+      <p class="privacy-hint">出生资料只用于排盘计算，排盘接口不保存个人资料。</p>
+      <div class="chart-result" id="chart-result" hidden aria-live="polite"></div>
+    </section>
+  </div>
+
+  <aside class="support-panel" id="support-panel" aria-label="客服中心">
+    <div class="support-head"><span class="support-avatar">✦</span><div><strong>易知阁客服中心</strong><small>通常很快就会回复</small></div><button type="button" class="support-close" data-close-chat aria-label="关闭客服">×</button></div>
+    <div class="support-content"><p class="support-question">有什么可以帮助你？</p><p class="muted">请先选择问题类型。</p>
+      <div class="category-wrap"><button id="category-button" class="category-button" type="button" aria-expanded="false">请选择问题类型 <span>⌄</span></button><div class="category-menu" id="category-menu" hidden><button type="button">命盘分析与结果</button><button type="button">付款与订单问题</button><button type="button">账号与个人资料</button><button type="button">其他服务问题</button></div></div>
+      <div class="support-messages" id="support-messages"></div>
+    </div>
+    <form class="support-compose" id="support-form"><button type="button" class="attach-button" aria-label="附加档案">＋</button><input id="support-input" type="text" placeholder="请输入讯息" aria-label="请输入讯息"><button class="send-button" type="submit" aria-label="送出">↑</button></form>
+  </aside>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>

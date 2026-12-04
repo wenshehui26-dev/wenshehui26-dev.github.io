@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>安全登入｜易知阁</title><link rel="stylesheet" href="../../../../assets/site.css"></head>
+<body class="login-page"><div class="login-shell">
+  <header class="login-top"><a href="../../../../" aria-label="返回首页">‹</a><span>易知阁・安全登入示范</span></header>
+  <main class="login-body">
+    <div class="login-emblem" aria-hidden="true">✦</div>
+    <h1>登入示范</h1>
+    <p>这是本机展示页，不会连接外部账号服务。<br>请勿输入真实密码或验证码。</p>
+    <form class="login-form" id="login-demo-form">
+      <label>电子邮件或手机号码<input type="text" autocomplete="off" placeholder="输入联系账号"></label>
+      <label>验证码<input type="text" inputmode="numeric" autocomplete="off" placeholder="请输入示范验证码"></label>
+      <button type="submit">继续登入</button>
+    </form>
+    <p class="login-alt">或使用其他方式登入</p>
+    <button class="login-help" type="button" id="login-help">登入时遇到问题？</button>
+  </main>
+  <footer class="login-footer"><a href="../../../../terms-tw/">使用条款</a>　·　<a href="../../../../privacy-tw/">隐私权政策</a></footer>
+</div>
+<script>
+  document.getElementById('login-demo-form').addEventListener('submit', event => { event.preventDefault(); window.alert('这是离线登入示范，不会送出你的资料。'); });
+  document.getElementById('login-help').addEventListener('click', () => window.alert('此登入示范不连接外部账号服务，请返回首页继续浏览。'));
+</script>
+</body></html>
