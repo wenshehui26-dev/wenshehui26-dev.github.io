@@ -161,23 +161,31 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
 
 
 // Hero carousel active-card highlight (dim/scale inactive cards, matches reference site)
+// 以"离轨道中线最近的那张"为当前卡片，只在最近的卡片换了的时候才改样式。
+// 原来用 IntersectionObserver：每次回调只带"可见比例刚变化的那几张"，在这几张里挑比例最大的当当前卡片。
+// 划动途中常常先后收到"正在离开的那张还有 55%"和"正在进来的那张 30%"，当前卡片在两张之间来回切，
+// 每切一次整张卡片就在 亮/暗、100%/90% 高度之间做一次 300ms 过渡——看起来就是抖。
 (() => {
   const track = document.querySelector('.featured-track');
   if (!track) return;
   const cards = [...track.querySelectorAll('.featured-card')];
   if (!cards.length) return;
-  cards[0].classList.add('is-active');
-  if (!('IntersectionObserver' in window)) return;
-  const io = new IntersectionObserver((entries) => {
-    let best = null;
-    for (const entry of entries) {
-      if (!best || entry.intersectionRatio > best.intersectionRatio) best = entry;
-    }
-    if (best && best.intersectionRatio > 0.5) {
-      cards.forEach(c => c.classList.toggle('is-active', c === best.target));
-    }
-  }, { root: track, threshold: [0.25, 0.5, 0.75, 0.9] });
-  cards.forEach(c => io.observe(c));
+  let current = -1;
+  const dist = (c, mid) => { const r = c.getBoundingClientRect(); return Math.abs(r.left + r.width / 2 - mid); };
+  const apply = () => {
+    const tr = track.getBoundingClientRect();
+    const mid = tr.left + tr.width / 2;
+    let best = 0, bd = Infinity;
+    cards.forEach((c, i) => { const d = dist(c, mid); if (d < bd) { bd = d; best = i; } });
+    // 留 12px 的余量：手指停在两张正中间微微抖动时，不来回切换
+    if (current >= 0 && best !== current && dist(cards[current], mid) - bd < 12) return;
+    if (best === current) return;
+    current = best;
+    cards.forEach((c, i) => c.classList.toggle('is-active', i === best));
+  };
+  apply();
+  track.addEventListener('scroll', apply, { passive: true });
+  window.addEventListener('resize', apply);
 })();
 
 // Hero carousel autoplay (interval matches reference site's measured ~6.25s cadence)
