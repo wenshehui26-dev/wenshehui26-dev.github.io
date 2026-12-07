@@ -1,0 +1,7 @@
+/* 出生日期：年 / 月 / 日 三个下拉（代替手机上要点几百次的原生日期框）。原来的日期框留着当数据源，但看不见 */
+.vn-input { position: relative; }
+.vn-input input.vn-date-src { position: absolute; left: 0; top: 0; width: 1px; height: 1px; padding: 0; margin: 0; border: 0; opacity: 0; pointer-events: none; }
+/* 右侧留出 72px：「继续」箭头按钮悬在这一行的最右边，不留位置会盖住「日」下拉 */
+.vn-date { display: grid; grid-template-columns: 1.35fr 1fr 1fr; gap: 8px; padding-right: 72px; }
+.vn-date select { min-width: 0; padding: 0 6px; font-size: 14px; }
+.vn-date-err { grid-column: 1 / -1; margin: 2px 0 0; color: #ffb4a8; font-size: 12px; line-height: 1.5; }

@@ -27,6 +27,7 @@
   <link rel="stylesheet" href="./assets/service-frame.css?v=s1">
   <link rel="stylesheet" href="./assets/result-modules.css?v=r3">
   <link rel="stylesheet" href="./assets/search-frame.css?v=q1">
+  <link rel="stylesheet" href="./assets/date-select.css?v=d1">
   <script src="./assets/site.js?v=c3" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
@@ -38,6 +39,7 @@
   <script src="./assets/home-frame.js?v=h4" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
   <script src="./assets/session-reset.js?v=x2" defer></script>
+  <script src="./assets/date-select.js?v=d1" defer></script>
 </head>
 <body class="home-page">
   <div class="app-shell">
@@ -138,7 +140,7 @@
       <form id="birth-form" class="guided-form" autocomplete="off" hidden>
         <div class="dialog-step" data-step="0">
           <p class="dialog-say vn-say">你身上的气场跟一般人不太一样……要不要让我看看，你的命盘里藏着什么？</p>
-          <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：点下面的框选择年月日</label><input id="birth-date" name="birthDate" type="date" required max="2026-12-31"></div>
+          <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2026-12-31"></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="1" hidden>
