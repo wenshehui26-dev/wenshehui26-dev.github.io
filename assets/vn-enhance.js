@@ -38,6 +38,7 @@
       const lg = lang || el.dataset.lang || 'zh-CN';
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lg; u.rate = 0.95; u.pitch = 1.12;
+      u.onerror = ev => { if (ev.error && !/^(canceled|interrupted)$/.test(ev.error)) { sndBtn.style.opacity = '.4'; sndBtn.title = '此浏览器的朗读暂时不可用'; } };
       const norm = v => v.lang.replace('_', '-').toLowerCase();
       const voices = window.speechSynthesis.getVoices();
       const v = voices.find(x => norm(x) === lg.toLowerCase()) || voices.find(x => norm(x).startsWith('zh'));
@@ -59,6 +60,8 @@
     paintSnd();
   });
   overlay.appendChild(sndBtn);
+  // 浏览器没有朗读功能、也没有录音文件时，不放一个点了没用的喇叭
+  if (!('speechSynthesis' in window) && !document.querySelector('[data-voice]')) sndBtn.style.display = 'none';
 
   /* ---------- 逐字台词 ---------- */
   let timer = null, token = 0, typingEl = null;

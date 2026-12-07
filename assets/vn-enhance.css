@@ -98,3 +98,6 @@
   .vn-stage.is-entering .vn-host { animation: none; }
   .vn-intro-line.is-done::after, .vn-say.is-typing::after { animation: none; }
 }
+
+/* 第一问：日期框在部分手机浏览器里是空白的，上方写明要填什么 */
+.vn-field-hint { display: block; margin: 0 0 8px; color: #ffe9a8; font-size: 13px; line-height: 1.5; }
