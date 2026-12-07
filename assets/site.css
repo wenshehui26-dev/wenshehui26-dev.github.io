@@ -183,6 +183,9 @@ body.login-page { min-height: 100vh; background: #fff; color: #111; color-scheme
   transition: transform 200ms cubic-bezier(0.4,0,0.2,1), box-shadow 200ms cubic-bezier(0.4,0,0.2,1), opacity 300ms cubic-bezier(0.4,0,0.2,1);
 }
 .featured-card:not(.is-active) { --tilt-scale-y: 0.9; opacity: 0.4; }
+/* 大图卡片：不做 3D 倾斜、变暗、缩放。手机上这些变换动画和滑动吸附叠在一起时，划动会抖；
+   在手机上用对照实验测过：关掉这些变换（或关掉吸附）都不抖，所以保留吸附、去掉变换。 */
+.featured-card { transform: none !important; opacity: 1 !important; transition: none !important; will-change: auto !important; }
 .service-card:active, .featured-card:active {
   --tilt-shadow: 0 4px 10px rgba(0,0,0,.45);
 }
