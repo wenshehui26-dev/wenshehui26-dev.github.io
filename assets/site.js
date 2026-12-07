@@ -182,28 +182,26 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
 })();
 
 // Hero carousel autoplay (interval matches reference site's measured ~6.25s cadence)
-// 用户碰过轮播（按下、划动、滚轮）之后 7 秒内不自动翻页：原来的写法只在按下后暂停 4 秒，
-// 而翻页的定时器是固定每 6.25 秒一次，不管用户刚划完没有，容易在松手后的几百毫秒内又被自动翻一页。
 (() => {
   const track = document.querySelector('.featured-track');
   if (!track) return;
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  let lastTouch = 0;
-  let autoMoving = false;
-  const touched = () => { lastTouch = Date.now(); };
-  ['pointerdown', 'touchstart', 'wheel', 'keydown'].forEach((t) => track.addEventListener(t, touched, { passive: true }));
-  // 非自动翻页引起的滚动（手指划动后的惯性滚动、吸附），也算用户在操作
-  track.addEventListener('scroll', () => { if (!autoMoving) touched(); }, { passive: true });
+  let paused = false;
+  let resumeTimer = null;
+  const pause = () => {
+    paused = true;
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => { paused = false; }, 4000);
+  };
+  track.addEventListener('pointerdown', pause);
+  track.addEventListener('wheel', pause, { passive: true });
   setInterval(() => {
-    if (document.hidden) return;
-    if (Date.now() - lastTouch < 7000) return;
+    if (paused || document.hidden) return;
     const card = track.querySelector('.featured-card');
     if (!card) return;
     const step = card.getBoundingClientRect().width + 4;
     const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
-    autoMoving = true;
     track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + step, behavior: 'smooth' });
-    setTimeout(() => { autoMoving = false; }, 1200);
   }, 6250);
 })();
 
@@ -221,9 +219,19 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
     el.style.setProperty('--tilt-x', rotX.toFixed(2) + 'deg');
     el.style.setProperty('--tilt-y', rotY.toFixed(2) + 'deg');
   };
-  // 只对鼠标 / 触控笔做倾斜。手指横向划卡片时，卡片在动、手指也在动，按手指位置算出的倾斜角
-  // 会在 -7° ~ +7° 之间来回翻转，松手又瞬间归零，看起来就是"划的时候跳动"。触屏不倾斜。
+  // 小图（.service-card）：只对鼠标 / 触控笔倾斜，触屏不倾斜（手机划小图时不再跳动，这一条保留）。
+  // 大图（.featured-card）：完全恢复首次上线时的写法（触屏也倾斜）。你反馈"大图本来正常、改完才抖"，这里先原样还原。
   const bind = (el) => {
+    const big = el.classList.contains('featured-card');
+    if (big) {
+      el.addEventListener('pointermove', (e) => applyTilt(el, e.clientX, e.clientY));
+      el.addEventListener('pointerleave', () => reset(el));
+      el.addEventListener('pointerdown', (e) => applyTilt(el, e.clientX, e.clientY));
+      el.addEventListener('pointerup', () => reset(el));
+      el.addEventListener('touchmove', (e) => { if (e.touches[0]) applyTilt(el, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
+      el.addEventListener('touchend', () => reset(el));
+      return;
+    }
     const mouse = (e) => e.pointerType !== 'touch';
     el.addEventListener('pointermove', (e) => { if (mouse(e)) applyTilt(el, e.clientX, e.clientY); });
     el.addEventListener('pointerleave', () => reset(el));
