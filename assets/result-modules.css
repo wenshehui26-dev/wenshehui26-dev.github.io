@@ -1,0 +1,34 @@
+/* 各服务专项结果的样式（接在排盘结果后面） */
+.svc-result { margin-top: 14px; padding-top: 14px; border-top: 1px solid #ffd2303b; }
+.svc-result .eyebrow { display: block; margin-bottom: 8px; color: var(--gold, #ffd230); font-weight: 700; letter-spacing: .1em; }
+
+/* 专项在前（主），命盘基础收进折叠区 */
+.svc-result.is-lead { margin-top: 6px; padding-top: 0; border-top: 0; }
+details.chart-base { margin: 14px 0 6px; border: 1px solid #ffffff1f; border-radius: 12px; background: #ffffff08; }
+details.chart-base > summary { padding: 11px 14px; color: #ffffffcc; font-size: 13px; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
+details.chart-base > summary::-webkit-details-marker { display: none; }
+details.chart-base > summary::after { content: "›"; color: var(--gold, #ffd230); font-size: 18px; transition: transform .2s ease; }
+details.chart-base[open] > summary::after { transform: rotate(90deg); }
+details.chart-base > :not(summary) { margin-left: 14px; margin-right: 14px; }
+details.chart-base > :last-child { margin-bottom: 14px; }
+.svc-result h4 { margin: 12px 0 6px; font: 700 14px/1.4 "Noto Serif TC", serif; color: #ffffffe6; }
+.sr-list { list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 8px; }
+.sr-list li { display: grid; grid-template-columns: 4.6em 1fr; gap: 10px; font-size: 12.5px; line-height: 1.7; color: #ffffffd0; }
+.sr-list b { color: var(--gold, #ffd230); font-weight: 600; font-size: 12px; }
+.sr-bars { display: grid; gap: 6px; margin: 4px 0 10px; }
+.sr-bar { display: grid; grid-template-columns: 2.4em 1fr 1.6em; align-items: center; gap: 8px; font-size: 12px; color: #ffffffb8; }
+.sr-bar i { display: block; height: 8px; border-radius: 4px; background: #ffffff14; position: relative; overflow: hidden; }
+.sr-bar i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w, 0%); border-radius: 4px; background: linear-gradient(90deg, #f0c775, #ff9d4a); }
+.sr-bar em { font-style: normal; text-align: right; color: #ffffffcc; }
+.sr-tl { list-style: none; margin: 4px 0 10px; padding: 0 0 0 14px; border-left: 1px solid #ffffff26; display: grid; gap: 10px; }
+.sr-tl li { position: relative; display: grid; gap: 2px; padding-left: 10px; }
+.sr-tl li::before { content: ""; position: absolute; left: -19px; top: 5px; width: 8px; height: 8px; border-radius: 50%; background: #ffffff44; }
+.sr-tl li.is-now::before { background: var(--gold, #ffd230); box-shadow: 0 0 10px #ffd230aa; }
+.sr-tl b { font-size: 11.5px; color: #ffffff9e; font-weight: 600; }
+.sr-tl span { font-size: 14px; font-family: serif; color: var(--gold, #ffd230); }
+.sr-tl li:not(.is-now) span { color: #ffffffe0; }
+.sr-tl em { font-style: normal; font-size: 12px; line-height: 1.6; color: #ffffffb0; }
+.sr-basis { display: block; margin-top: 6px; color: #ffffff80; font-size: 10.5px; line-height: 1.7; }
+
+/* 节气交接提示：留在折叠区外，让人一眼看到 */
+.chart-note{margin:12px 0 4px;padding:10px 12px;border-left:3px solid #d9a441;background:rgba(217,164,65,.12);border-radius:6px;font-size:.82rem;line-height:1.6}

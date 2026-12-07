@@ -1,22 +1,82 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0d0805">
-  <title>掷筊问心｜易知阁</title><link rel="stylesheet" href="../assets/site.css"><script src="../assets/fortune.js" defer></script>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#0d0805">
+  <title>掷筊问心｜易知阁</title>
+  <link rel="stylesheet" href="../assets/site.css">
+  <link rel="stylesheet" href="../assets/temple.css">
+  <script src="../assets/temple.js" defer></script>
 </head>
-<body class="fortune-page">
+<body class="temple-page" data-phase="intro">
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+    <linearGradient id="mFlat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3a584"/><stop offset="1" stop-color="#d9694a"/></linearGradient>
+    <radialGradient id="mRound" cx=".4" cy=".25" r=".9"><stop offset="0" stop-color="#ffe3d2"/><stop offset=".35" stop-color="#f6a283"/><stop offset="1" stop-color="#cf5a3c"/></radialGradient>
+  </defs></svg>
+
   <a class="fortune-home" href="../">← 回到首页</a>
-  <div class="fortune-controls"><button type="button" id="share-button">分享</button><button type="button" id="sound-button" aria-label="切换音效">♪</button><button type="button" id="help-button" aria-label="使用说明">?</button></div>
-  <main class="fortune-stage">
-    <p class="fortune-kicker">有求必应 · 静心问心</p>
-    <div class="shrine-art" aria-hidden="true"><span class="shrine-halo"></span><span class="shrine-flame">✦</span><span class="shrine-character">月</span></div>
-    <h1>掷筊 · 向心中的答案请示</h1>
-    <p>先让心安静下来，想好一个清晰的问题。<br>一对弧月落下，陪你整理此刻的心意。</p>
-    <p class="ritual-hint">按住凝聚诚心，放开掷出<br>空白键 · 滑鼠 · 触控</p>
-    <button class="fortune-button" id="throw-button" type="button">入庙请示</button>
-    <div class="fortune-answer" id="fortune-answer" aria-live="polite"></div>
-    <small class="fortune-credit">台湾 · 静心占问体验</small>
-  </main>
-  <div class="fortune-modal" id="fortune-help" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="fortune-modal-card"><h2 id="help-title">如何开始请示？</h2><p>先在心中默念一个可以用「是」或「否」回答的问题，再按下「入庙请示」。每次掷筊都是一个整理心意的仪式，结果仅供娱乐与自我反思。</p><button type="button" id="close-help">我知道了</button></div></div>
+  <div class="fortune-controls"><button type="button" id="share-button">分享</button><button type="button" id="sound-button" aria-label="切换音效">♫</button><button type="button" id="help-button" aria-label="使用说明">?</button></div>
+  <div class="tp-tag" aria-hidden="true"><span>有</span><span>求</span><span>必</span><span>应</span></div>
+
+  <div class="tp-status" id="tp-status" hidden aria-label="三圣筊进度"><span>三圣筊</span><i data-dot></i><i data-dot></i><i data-dot></i></div>
+  <div class="tp-question" id="tp-question" hidden></div>
+
+  <!-- 2.5D 庙宇：从远到近分层，data-d 越大，随指针移动越多 -->
+  <div class="temple-world" id="temple-world" aria-hidden="true">
+    <div class="tl tl-wall" style="--d:4"></div>
+    <div class="tl tl-floor" style="--d:8"></div>
+    <div class="tl tl-beam" style="--d:6"></div>
+    <div class="tl tl-plaque" style="--d:10"><span>有求必应</span></div>
+    <div class="tl tl-smoke" style="--d:12"><i></i><i></i><i></i><i></i></div>
+    <div class="tl tl-altar" style="--d:16"><div class="altar-top"></div><div class="altar-front"><span>福</span></div></div>
+    <div class="tl tl-burner" id="tp-burner" style="--d:18">
+      <svg viewBox="0 0 90 75"><g stroke="#d9a441" stroke-width="1.4" stroke-linecap="round"><line x1="36" y1="2" x2="38" y2="40"/><line x1="45" y1="0" x2="45" y2="40"/><line x1="54" y1="2" x2="52" y2="40"/></g>
+        <circle class="tip" cx="36" cy="2" r="2.2"/><circle class="tip" cx="45" cy="0" r="2.2"/><circle class="tip" cx="54" cy="2" r="2.2"/>
+        <path d="M13 40 Q16 62 45 64 Q74 62 77 40Z" fill="#3b2a12" stroke="#d9a441" stroke-width="1.6"/>
+        <ellipse cx="45" cy="40" rx="32" ry="7" fill="#1d1208" stroke="#d9a441" stroke-width="1.6"/>
+        <g fill="#5a3f14"><rect x="20" y="60" width="6" height="12"/><rect x="42" y="63" width="6" height="11"/><rect x="64" y="60" width="6" height="12"/></g></svg>
+    </div>
+    <div class="tl tl-candle l" style="--d:18"><i class="flame"></i></div>
+    <div class="tl tl-candle r" style="--d:18"><i class="flame"></i></div>
+    <div class="tl tl-ring" id="tp-ring" style="--d:14">
+      <i class="rg"></i><i class="rg"></i><i class="rg"></i>
+      <div class="tp-moons">
+        <div class="moon m1" id="moon-a">
+          <svg class="front" viewBox="0 0 100 50"><path d="M3 44C12 6 88 6 97 44C80 30 20 30 3 44Z" fill="url(#mFlat)" stroke="#a8432b" stroke-width="1.5"/><path d="M14 37C30 27 70 27 86 37" fill="none" stroke="#ffffff66" stroke-width="1.2"/></svg>
+          <svg class="back" viewBox="0 0 100 50"><path d="M3 44C12 6 88 6 97 44C80 30 20 30 3 44Z" fill="url(#mRound)" stroke="#a8432b" stroke-width="1.5"/><ellipse cx="38" cy="19" rx="16" ry="4.5" fill="#fff" opacity=".55" transform="rotate(-12 38 19)"/></svg>
+        </div>
+        <div class="moon m2" id="moon-b">
+          <svg class="front" viewBox="0 0 100 50"><path d="M3 44C12 6 88 6 97 44C80 30 20 30 3 44Z" fill="url(#mFlat)" stroke="#a8432b" stroke-width="1.5"/><path d="M14 37C30 27 70 27 86 37" fill="none" stroke="#ffffff66" stroke-width="1.2"/></svg>
+          <svg class="back" viewBox="0 0 100 50"><path d="M3 44C12 6 88 6 97 44C80 30 20 30 3 44Z" fill="url(#mRound)" stroke="#a8432b" stroke-width="1.5"/><ellipse cx="38" cy="19" rx="16" ry="4.5" fill="#fff" opacity=".55" transform="rotate(-12 38 19)"/></svg>
+        </div>
+      </div>
+    </div>
+    <div class="tl tl-pillar l" style="--d:26"></div>
+    <div class="tl tl-pillar r" style="--d:26"></div>
+    <div class="tl tl-lantern l" style="--d:30"><i class="ls"></i><i class="lc top"></i><i class="lb"></i><i class="lc bot"></i><i class="lt"></i></div>
+    <div class="tl tl-lantern r" style="--d:30"><i class="ls"></i><i class="lc top"></i><i class="lb"></i><i class="lc bot"></i><i class="lt"></i></div>
+  </div>
+
+  <section class="tp-intro" id="tp-intro">
+    <p class="tp-kicker">有求必应 · 静心问心</p>
+    <h1 class="tp-title">掷筊</h1>
+    <div class="tp-sub">向心中的答案请示</div>
+    <p class="tp-desc">一对弧月落下，陪你整理此刻的心意——请说，是或不是</p>
+    <button class="tp-btn" id="tp-enter" type="button">入庙请示</button>
+  </section>
+
+  <section class="tp-ask" id="tp-ask" hidden>
+    <h2>向神明禀告的问题</h2>
+    <p>先在心里默念自己的姓名，再写下一个用「是」或「不是」就能回答的问题。</p>
+    <input id="tp-input" type="text" maxlength="40" placeholder="例）目前筹备的事，可以继续推进吗？" autocomplete="off">
+    <div class="tp-chips" id="tp-chips"><button type="button">这件事可以继续推进吗？</button><button type="button">我和这个人有缘分吗？</button><button type="button">今年的财运会开吗？</button><button type="button">这个选择适合我吗？</button></div>
+    <div class="tp-ask-actions"><button class="tp-btn" id="tp-go" type="button">上香请示</button></div>
+  </section>
+
+  <div class="tp-hint" id="tp-hint" hidden><strong id="tp-hint-main">按住凝聚诚心，放开掷出</strong><small id="tp-hint-sub">空白键 · 滑鼠 · 触控</small><div class="tp-charge"><i id="tp-fill"></i></div></div>
+  <div class="tp-result" id="tp-result" hidden aria-live="polite"></div>
+  <div class="tp-toast" id="tp-toast" hidden></div>
+
+  <small class="fortune-credit">静心占问体验 · 仅供娱乐与自我反思</small>
+  <div class="fortune-modal" id="fortune-help" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="fortune-modal-card"><h2 id="help-title">如何开始请示？</h2><p>先在心中默念一个可以用「是」或「否」回答的问题，写下来，再点「上香请示」。每次掷筊都是一个整理心意的仪式，共请示三次，结果仅供娱乐与自我反思。</p><p>圣筊：一平一凸，表示应允。笑筊：两个都是平面，表示问题还不够清楚。阴筊：两个都是凸面，表示暂不应允。</p><button type="button" id="close-help">我知道了</button></div></div>
 </body>
 </html>

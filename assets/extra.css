@@ -1,0 +1,10 @@
+/* 悬浮"今日运势"按钮（对应参考站右下角入口），2.5D 轻浮动 */
+.fab-wrap { position: fixed; left: 50%; bottom: 104px; width: min(100%, 440px); transform: translateX(-50%); z-index: 25; display: flex; justify-content: flex-end; padding-right: 14px; pointer-events: none; perspective: 600px; }
+.fab-fortune { pointer-events: auto; display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid #ffd23066; background: linear-gradient(145deg, #2a2438ee, #151b2cee); color: var(--gold, #ffd230); font-size: 13px; font-weight: 600; letter-spacing: .04em; box-shadow: 0 10px 24px #00000080, 0 2px 0 #ffffff14 inset; backdrop-filter: blur(10px); animation: fab-float 3.6s ease-in-out infinite; transition: transform .2s ease, box-shadow .2s ease; }
+.fab-fortune:hover { transform: translateZ(14px) scale(1.05); box-shadow: 0 16px 30px #000000a0; }
+.fab-ico { font-size: 14px; }
+@keyframes fab-float { 0%, 100% { transform: translateY(0) rotateX(0deg); } 50% { transform: translateY(-5px) rotateX(6deg); } }
+@media (prefers-reduced-motion: reduce) { .fab-fortune { animation: none; } }
+
+/* 客服面板打开时隐藏悬浮按钮，避免互相遮挡 */
+body:has(.support-panel:not([hidden])) .fab-wrap { display: none; }

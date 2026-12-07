@@ -1,0 +1,100 @@
+/* ===== 出生资料弹窗：对话式 2.5D（门开入场 + 人物探头 + 花边台词框 + 聊天式回答） ===== */
+
+/* 宽屏时限制在手机宽度居中，两侧黑边，人物不再被拉宽裁掉脸 */
+.vn-overlay.open {
+  inset: 0 auto 0 50%;
+  width: min(100%, 480px);
+  transform: translateX(-50%);
+  box-shadow: 0 0 0 100vmax #000;
+}
+.vn-overlay.open .vn-textbox { max-width: none; }
+
+/* 两扇门：关着时盖住舞台，打开时绕门轴转开并淡出 */
+.vn-gate { position: absolute; inset: 0; z-index: 3; display: flex; overflow: hidden; pointer-events: none; perspective: 900px; }
+.vn-door {
+  position: relative; flex: 1 1 50%; opacity: 0;
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 210, 48, .16) 0 1px, transparent 1px 34px),
+    repeating-linear-gradient(0deg, rgba(255, 210, 48, .16) 0 1px, transparent 1px 34px),
+    linear-gradient(90deg, #160d07, #2d1b0d 52%, #160d07);
+  box-shadow: inset 0 0 40px #000000aa;
+  transition: transform 1.35s cubic-bezier(.22, .8, .2, 1), opacity .4s ease 1s;
+}
+.vn-door-l { transform-origin: left center; transform: rotateY(82deg); }
+.vn-door-r { transform-origin: right center; transform: rotateY(-82deg); }
+.vn-door::after { content: ""; position: absolute; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, transparent, var(--gold), transparent); }
+.vn-door-l::after { right: 0; }
+.vn-door-r::after { left: 0; }
+.vn-stage.is-closed .vn-door { opacity: 1; transform: none; transition: none; }
+
+/* 人物：门开后从近处探头、站定，之后继续轻微呼吸 */
+.vn-stage.is-entering .vn-host {
+  animation: vn-peek-in 1.8s cubic-bezier(.2, .8, .2, 1) .65s both, vn-host-breathe 4.5s ease-in-out 2.45s infinite;
+}
+@keyframes vn-peek-in {
+  0% { opacity: 0; transform: translateY(8%) scale(1.14); }
+  45% { opacity: 1; }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 右上角：语音开关 */
+.vn-sound {
+  position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 56px; z-index: 5;
+  width: 36px; height: 36px; border: 0; border-radius: 50%;
+  background: #00000066; color: #fff; font-size: 16px; line-height: 1; cursor: pointer;
+}
+
+/* 花边台词框 */
+.vn-textbox {
+  box-shadow: 0 -16px 40px #00000080, inset 0 0 0 1px rgba(255, 210, 48, .12);
+  max-height: 60vh; overflow-y: auto;
+}
+.vn-intro::before, .vn-intro::after { position: absolute; color: var(--gold); font-size: 12px; line-height: 1; pointer-events: none; }
+.vn-intro::before { content: "❖"; left: -13px; top: -13px; }
+.vn-intro::after { content: "❖"; right: -13px; bottom: -13px; }
+.vn-intro-line { cursor: pointer; }
+.vn-intro-line.is-done::after, .vn-say.is-done::after { content: " ▾"; color: var(--gold); animation: vn-caret 1s steps(2) infinite; }
+.vn-say.is-done::after { content: ""; }
+.vn-say.is-typing::after { content: "▍"; color: var(--gold); animation: vn-caret 1s steps(2) infinite; }
+@keyframes vn-caret { 50% { opacity: 0; } }
+
+/* 聊天式：角色说完一句，回答方式才淡入；你的回答以气泡回显 */
+.dialog-step .vn-input, .dialog-step .vn-chips, .dialog-step .vn-next { transition: opacity .3s ease; }
+.dialog-step.is-asking .vn-input,
+.dialog-step.is-asking .vn-chips,
+.dialog-step.is-asking .vn-next { opacity: 0; pointer-events: none; }
+.vn-echo {
+  align-self: flex-end; width: fit-content; max-width: 82%;
+  padding: 7px 14px; border-radius: 16px 16px 4px 16px;
+  background: #ffd23020; border: 1px solid #ffd23055; color: #ffe9a8; font-size: 13px;
+  animation: dialog-step-in 250ms ease;
+}
+
+/* 点选气泡（代替下拉框） */
+.vn-input.has-chips { display: none; }
+.vn-chips { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 8px; margin-bottom: 6px; }
+.vn-chip {
+  min-height: 44px; padding: 6px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 1px solid rgba(255, 210, 48, .4); border-radius: 22px;
+  background: rgba(16, 24, 40, .85); color: var(--paper); font-size: 14px; cursor: pointer;
+  transition: transform .15s ease, background-color .15s ease, border-color .15s ease;
+}
+.vn-chip b { font-weight: 600; font-size: 15px; }
+.vn-chip small { color: #ffffff88; font-size: 10px; }
+.vn-chip:hover, .vn-chip:focus-visible { background: rgba(255, 210, 48, .16); border-color: var(--gold); outline: none; }
+.vn-chip:active { transform: scale(.95); }
+.vn-chip.is-picked { background: var(--gold); color: #2a1a05; border-color: var(--gold); }
+.vn-chip.is-picked small { color: #2a1a05aa; }
+.dialog-step.is-chip-step .vn-next { display: none; }
+
+/* 排盘结果：不再叠在输入框下面，表单收起，结果单独占台词框 */
+.vn-textbox.is-result .guided-form,
+.vn-textbox.is-result .vn-progress,
+.vn-textbox.is-result .privacy-hint { display: none; }
+.vn-textbox.is-result .chart-result { margin-top: 0; max-height: 52vh; overflow-y: auto; }
+
+@media (prefers-reduced-motion: reduce) {
+  .vn-gate { display: none; }
+  .vn-stage.is-entering .vn-host { animation: none; }
+  .vn-intro-line.is-done::after, .vn-say.is-typing::after { animation: none; }
+}

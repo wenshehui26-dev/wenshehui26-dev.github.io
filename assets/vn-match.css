@@ -1,0 +1,53 @@
+/* ===== 合盘：两人填表 ===== */
+
+/* 合盘模式：只显示合盘流程；单人流程（开场、四步表单、结果）整体隐藏 */
+body[data-birth-mode="match"] #vn-intro,
+body[data-birth-mode="match"] #birth-form,
+body[data-birth-mode="match"] #vn-progress,
+body[data-birth-mode="match"] #chart-result,
+body[data-birth-mode="match"] .vn-skip { display: none !important; }
+body:not([data-birth-mode="match"]) #match-form,
+body:not([data-birth-mode="match"]) #match-progress,
+body:not([data-birth-mode="match"]) #match-result { display: none !important; }
+
+/* 进度：“你 ○○○○  TA ○○○○” */
+.vm-progress { align-items: center; }
+.vm-lab { font: normal 11px/1 sans-serif; color: #ffffff88; margin: 0 6px 0 4px; letter-spacing: .1em; }
+.vm-lab:not(:first-child) { margin-left: 12px; }
+
+/* 出结果后，收起表单，只留结果 */
+.vn-textbox.is-match-result .guided-form,
+.vn-textbox.is-match-result .vn-progress,
+.vn-textbox.is-match-result .privacy-hint { display: none; }
+.vn-textbox.is-match-result .vm-result { margin-top: 0; max-height: 52vh; overflow-y: auto; }
+
+/* 结果 */
+.vm-result h3 { margin: 6px 0 10px; }
+.vm-wait { text-align: center; color: #ffffffcc; }
+.vm-host { margin: 0 0 10px; }
+.vm-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 12px; }
+.vm-col { padding: 8px; border: 1px solid #ffffff14; border-radius: 10px; background: #ffffff08; min-width: 0; }
+.vm-who { display: block; margin-bottom: 6px; text-align: center; color: var(--gold); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.vm-p { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.vm-p span { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0; border-radius: 6px; background: #ffffff0c; }
+.vm-p small { font-size: 9px; color: #ffffff80; }
+.vm-p b { font-family: serif; font-size: 13px; color: var(--gold); }
+.vm-meta { display: block; margin-top: 6px; text-align: center; font-size: 10.5px; line-height: 1.7; color: #ffffffaa; }
+.vm-notes { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.vm-notes li { font-size: 12.5px; line-height: 1.7; color: #ffffffd0; }
+.vm-notes strong { display: inline-block; margin-right: 8px; padding: 0 7px; border: 1px solid #ffd23055; border-radius: 999px; color: var(--gold); font-size: 11px; font-weight: 600; }
+.vm-actions { display: flex; gap: 8px; margin-top: 12px; }
+.vm-btn { flex: 1; min-height: 42px; border: 1px solid #e8b04b66; border-radius: 999px; background: transparent; color: #f0c775; font-size: 13px; cursor: pointer; transition: transform .15s ease, filter .15s ease; }
+.vm-btn.primary { background: var(--gold); border-color: var(--gold); color: #2a1a05; font-weight: 700; }
+.vm-btn:active { transform: scale(.97); }
+
+/* 手机：时辰气泡一行放 4 个、压矮，台词框少占高度；人物画面往上提，不要把脸裁在眼睛处 */
+@media (max-width: 520px) {
+  .vn-overlay .vn-chips { grid-template-columns: repeat(4, 1fr); gap: 6px; }
+  .vn-overlay .vn-chip { min-height: 38px; padding: 4px; border-radius: 18px; }
+  .vn-overlay .vn-chip b { font-size: 13px; }
+  .vn-overlay .vn-chip small { font-size: 9px; }
+  .vn-overlay .vn-host, .vn-overlay .vn-clip { object-position: center 30%; }
+  .vn-overlay .vn-textbox { padding-top: 14px; }
+  .vn-overlay .vn-say { min-height: 0; margin-bottom: 10px; }
+}

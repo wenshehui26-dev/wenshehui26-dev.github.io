@@ -1,0 +1,14 @@
+/* 角色视频层：铺满舞台，和原来的静态图同一位置；视频就绪后静态图隐藏 */
+.vn-clips { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.vn-clip {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover; object-position: top center;
+  opacity: 0; transition: opacity .45s ease;
+}
+.vn-clip.is-on { opacity: 1; }
+.vn-stage.has-clip .vn-host { visibility: hidden; }
+
+/* 入场：和静态图一样，门开后从近处探头站定 */
+.vn-stage.is-entering .vn-clips {
+  animation: vn-peek-in 1.8s cubic-bezier(.2, .8, .2, 1) .65s both;
+}
