@@ -193,17 +193,32 @@
   const HAI = ['子未', '丑午', '寅巳', '卯辰', '申亥', '酉戌'];
   const ELS = ['木', '火', '土', '金', '水'];
 
+  // 请求失败（网络断了、被拦截）时自动重试一次；接口明确回了"不行"（errcode 不为 0）不重试
+  const fetchOnce = async body => {
+    const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+    const j = await r.json();
+    if (j.errcode !== 0) { const e = new Error(j.errmsg || 'bad_response'); e.noRetry = true; throw e; }
+    return j;
+  };
   const fetchChart = async p => {
     const [y, m, d] = String(p.date).split('-').map(Number);
     const timeKey = String(p.time || '').slice(0, 2);
     const hourUnknown = !(timeKey in HOUR_OF);
-    const r = await fetch(API, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ year: y, month: m, day: d, hours: hourUnknown ? 12 : HOUR_OF[timeKey], minute: 0, sex: p.gender === '女性' ? 2 : 1 })
-    });
-    const j = await r.json();
-    if (j.errcode !== 0) throw new Error(j.errmsg || 'bad_response');
+    const body = { year: y, month: m, day: d, hours: hourUnknown ? 12 : HOUR_OF[timeKey], minute: 0, sex: p.gender === '女性' ? 2 : 1 };
+    let j, lastErr;
+    for (let k = 0; k < 2 && !j; k++) {
+      try { j = await fetchOnce(body); }
+      catch (err) { lastErr = err; if (err && err.noRetry) break; if (k === 0) await new Promise(res => setTimeout(res, 700)); }
+    }
+    if (!j) throw lastErr;
     return { bi: j.data.bazi_info, hourUnknown, term: j.data.term_info, y, m, d, timeKey };
+  };
+  // 故障代码：失败时显示在提示后面，方便截图后定位原因
+  const diag = err => {
+    if (!err) return '?';
+    if (err.name === 'TypeError') return 'NET ' + String(err.message || '').slice(0, 30);
+    if (err.name === 'SyntaxError') return 'JSON';
+    return String(err.name || 'Error').slice(0, 12) + ' ' + String(err.message || '').slice(0, 30);
   };
   const countEls = c => {
     const n = { 木: 0, 火: 0, 土: 0, 金: 0, 水: 0 };
@@ -278,7 +293,7 @@
     try {
       [A, B] = await Promise.all([fetchChart(data.a), fetchChart(data.b)]);
     } catch (err) {
-      result.innerHTML = '<p>' + esc(window.ChartFix ? ChartFix.errText(err) : '排盘服务暂时无法连接，请稍后再试。') + '</p><div class="vm-actions"><button type="button" class="vm-btn primary" data-vm-act="again">重新填写</button></div>';
+      result.innerHTML = '<p>' + esc(window.ChartFix ? ChartFix.errText(err) : '排盘服务暂时无法连接，请稍后再试。') + (err && err.message === 'invalid_date' ? '' : ' <small>（故障代码：' + esc(diag(err)) + '）</small>') + '</p><div class="vm-actions"><button type="button" class="vm-btn primary" data-vm-act="again">重新填写</button></div>';
       return;
     }
     const r = analyze(A, B, nA, nB);
