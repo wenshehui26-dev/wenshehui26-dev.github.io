@@ -717,7 +717,6 @@ html,body{
 // ══════════════════════════════════════════
 // 配置
 // ══════════════════════════════════════════
-const YUANFENJU_KEY = 'SMrRNpuFo4ugVIKBNFSv3E8MF'; // 缘份居 API Key
 const CLAUDE_PROXY  = 'https://api.yizhige.top/v1/messages';
 
 // ══════════════════════════════════════════
@@ -840,7 +839,6 @@ async function callYuanfenju(name, year, month, day, hour, sex) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      api_key: YUANFENJU_KEY,
       name: name,
       sex: sex,
       type: 1,
