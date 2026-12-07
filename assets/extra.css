@@ -7,4 +7,3 @@
 @media (prefers-reduced-motion: reduce) { .fab-fortune { animation: none; } }
 
 /* 客服面板打开时隐藏悬浮按钮，避免互相遮挡 */
-body:has(.support-panel:not([hidden])) .fab-wrap { display: none; }

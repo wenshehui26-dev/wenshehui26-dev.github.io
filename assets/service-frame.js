@@ -31,6 +31,8 @@
     path:    { get: '八步大运的十年节奏时间线', basis: '八步大运天干对日主的十神' },
     balance: { get: '五行个数、缺与偏多、小建议', basis: '天干与地支本气的五行个数' }
   };
+  // 结果页里，除八字外的服务都把命盘基础收进折叠区；落地页如实写成一条
+  const BASE_FOLDED = '命盘基础：四柱、日主、大运（收在结果下方，点开查看）';
   const MATCH_GET = ['两个人的四柱并排对照', '日主五行：比和、相生或相克', '日支的合、冲、害，以及五行互补'];
 
   /* ---------- 构建页面 ---------- */
@@ -65,7 +67,7 @@
     $('.svc-fit').innerHTML = '';
     s.fit.forEach(t => { const li = document.createElement('li'); li.textContent = t; $('.svc-fit').appendChild(li); });
     const get = $('.svc-get ul'); get.innerHTML = '';
-    (s.mode === 'match' ? MATCH_GET : SOLO_GET.concat(EXTRA[key] ? [EXTRA[key].get] : [])).forEach(t => { const li = document.createElement('li'); li.textContent = t; get.appendChild(li); });
+    (s.mode === 'match' ? MATCH_GET : key === 'bazi' ? SOLO_GET.concat(EXTRA.bazi ? [EXTRA.bazi.get] : []) : (EXTRA[key] ? [EXTRA[key].get, BASE_FOLDED] : SOLO_GET)).forEach(t => { const li = document.createElement('li'); li.textContent = t; get.appendChild(li); });
     $('.svc-note').textContent = s.mode === 'match'
       ? '两个人各填一次出生资料，对照结果由固定规则计算，不调用 AI。'
       : EXTRA[key] ? `依据：${EXTRA[key].basis}。由固定规则推出，不调用 AI，仅供自我探索参考。` : '';
@@ -97,6 +99,44 @@
     if (history.state && history.state.svc) history.back();
     else { hide(); history.replaceState(null, '', location.pathname + location.search); }
   };
+
+
+  /* ---------- 各服务自己的开场台词（点"开始分析"后，角色开口说的话） ----------
+     intro 的 1 / 3 / 4 号句和第一问按服务替换；0 号（招呼）、2 号（"我看一下哦……"）、
+     时辰 / 性别 / 称呼三问是通用的，保持不变。八字和合盘用原来的台词。
+     开场白沿用原来的繁体写法（语音按 zh-TW 读），问句沿用简体。 */
+  const VOICE = {
+    career:  { title: '事业方向分析', intro: { 1: '工作上的事，想到什麼就說什麼，不用繃著。', 3: '哎，讓我先看看，你適合什麼樣的節奏。', 4: '來，我們一起看看，你適合走哪條路。' }, ask: '想看看你适合怎样的事业节奏吗？先告诉我，你是哪天出生的？' },
+    year:    { title: '今年运势指引', intro: { 1: '這一年過得怎麼樣？我們一起把它理一理。', 3: '哎，讓我先看看，你今年走到哪一步了。', 4: '來，我們一起看看今年的運勢吧。' }, ask: '想看看你今年的节奏吗？先告诉我，你是哪天出生的？' },
+    heart:   { title: '感情命盘', intro: { 1: '感情的事，慢慢說就好，我在這兒聽著。', 3: '哎，讓我看看，你在感情裡是什麼樣子。', 4: '來，我們一起看看你的感情命盤。' }, ask: '想看看你在感情里的样子吗？先告诉我，你是哪天出生的？' },
+    timing:  { title: '缘分时机', intro: { 1: '想知道緣分什麼時候來，是不是？別急，慢慢聊。', 3: '哎，讓我看看你的緣分節奏。', 4: '來，我們一起看看，你的緣分落在哪個節點。' }, ask: '想看看你的缘分节奏吗？先告诉我，你是哪天出生的？' },
+    wealth:  { title: '财富节奏', intro: { 1: '錢財的事不用不好意思，想怎麼問就怎麼問。', 3: '哎，讓我看看你和錢之間的節奏。', 4: '來，我們一起看看你的財富節奏吧。' }, ask: '想看看你和财富的节奏吗？先告诉我，你是哪天出生的？' },
+    path:    { title: '职涯命盘', intro: { 1: '人生走到哪個路口，都可以說給我聽。', 3: '哎，讓我看看，你的優勢藏在哪裡。', 4: '來，我們一起看看你人生的方向。' }, ask: '想把自己的优势看清楚吗？先告诉我，你是哪天出生的？' },
+    balance: { title: '平衡与成长', intro: { 1: '今天想聊聊自己的狀態，也很好，放輕鬆。', 3: '哎，讓我看看你身上的五行，哪邊多，哪邊少。', 4: '來，我們一起看看你的五行平衡。' }, ask: '想看看你的五行偏向吗？先告诉我，你是哪天出生的？' }
+  };
+  let voiceBase = null;
+  const applyVoice = key => {
+    const introLines = [...document.querySelectorAll('#vn-intro .vn-intro-line')];
+    const says = [...document.querySelectorAll('#birth-form .vn-say')];
+    const titleEl = document.getElementById('birth-title');
+    if (!introLines.length || !says.length) return;
+    // 第一次调用时记下原来的台词（此时对话还没打开过，文字没被改动）
+    if (!voiceBase) voiceBase = {
+      intro: introLines.map(l => l.dataset.full || l.textContent.trim()),
+      say: says.map(l => l.dataset.full || l.textContent.trim()),
+      title: titleEl ? titleEl.textContent : ''
+    };
+    const v = VOICE[key];
+    introLines.forEach((l, i) => { const t = (v && v.intro[i]) || voiceBase.intro[i]; l.dataset.full = t; l.textContent = t; });
+    says.forEach((l, i) => { const t = (i === 0 && v) ? v.ask : voiceBase.say[i]; l.dataset.full = t; if (l.classList.contains('is-done') || !l.textContent) l.textContent = t; });
+    if (titleEl) titleEl.textContent = v ? '开始' + v.title : voiceBase.title;
+  };
+  // 在页面自己的"打开出生资料"之前换台词：服务页里的按钮用该服务，其余入口用通用台词
+  document.addEventListener('click', e => {
+    const t = e.target.closest('[data-open-birth]');
+    if (!t) return;
+    applyVoice(page.contains(t) ? curKey : null);
+  }, true);
 
   /* ---------- 入口：卡片 / 榜单行（捕获阶段拦截，先于旧的"全部进表单"逻辑） ---------- */
   document.addEventListener('click', e => {

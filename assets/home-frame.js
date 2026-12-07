@@ -12,8 +12,7 @@
     { k: 'love',   t: '恋爱',     d: '感情、缘分与关系里的自己。' },
     { k: 'wealth', t: '财运',     d: '财富节奏、事业与人生方向。' },
     { k: 'match',  t: '合盘',     d: '把两个人的盘放在一起看，从五行与日支看相处方式。' },
-    { k: 'redo',   t: '复合',     d: '', empty: true },
-    { k: 'family', t: '婚姻·家庭', d: '', empty: true }
+    // 「复合」「婚姻·家庭」还没有内容，先不显示标签；有内容时把条目加回这里
   ];
   // 每个区块在哪些分类里显示
   const SECTIONS = [
@@ -23,7 +22,7 @@
     ['#matching',     'home general match'],
     ['.reviews-section', 'home'],
     ['#wealth',       'home wealth'],
-    ['#faq',          'home general love wealth match redo family']
+    ['#faq',          'home general love wealth match']
   ].map(([sel, cats]) => ({ el: $(sel), cats: cats.split(' ') })).filter(s => s.el);
 
   const nav = $('.topic-nav');

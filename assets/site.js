@@ -48,9 +48,6 @@ if (promoOverlay && sessionStorage.getItem('promo-dismissed')) {
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
 const birthOverlay = document.getElementById('birth-overlay');
-const supportPanel = document.getElementById('support-panel');
-const categoryButton = document.getElementById('category-button');
-const categoryMenu = document.getElementById('category-menu');
 const toast = document.getElementById('toast');
 let toastTimer;
 function showToast(message) {
@@ -72,20 +69,6 @@ function closeBirth() {
   birthOverlay?.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('dialog-open');
 }
-function openChat(withMenu = false) {
-  if (!supportPanel) return;
-  supportPanel.hidden = false;
-  if (withMenu) setCategoryMenu(true);
-}
-function closeChat() {
-  if (supportPanel) supportPanel.hidden = true;
-  setCategoryMenu(false);
-}
-function setCategoryMenu(open) {
-  if (!categoryMenu || !categoryButton) return;
-  categoryMenu.hidden = !open;
-  categoryButton.setAttribute('aria-expanded', String(open));
-}
 document.addEventListener('click', event => {
   if (event.target.closest('[data-dismiss-promo]') || event.target === promoOverlay) {
     promoOverlay?.classList.remove('open');
@@ -95,21 +78,10 @@ document.addEventListener('click', event => {
   const trigger = event.target.closest('[data-open-birth]');
   if (trigger) openBirth();
   if (event.target.closest('[data-close-birth]') || event.target === birthOverlay) closeBirth();
-  if (event.target.closest('[data-open-chat]')) openChat(true);
-  if (event.target.closest('[data-close-chat]')) closeChat();
   if (event.target.closest('[data-open-search]')) {
     const query = window.prompt('搜寻命理主题');
     if (query?.trim()) showToast(`已为你找到「${query.trim()}」相关主题`);
   }
-  if (event.target.closest('#category-button')) setCategoryMenu(categoryMenu?.hidden ?? true);
-  const option = event.target.closest('#category-menu button');
-  if (option) {
-    categoryButton.querySelector('span').textContent = '⌄';
-    categoryButton.firstChild.textContent = option.textContent;
-    setCategoryMenu(false);
-    document.getElementById('support-messages').innerHTML = '<p class="support-auto-reply">收到，我们已记下你的问题类型。请输入讯息，客服会在服务时间内回复。</p>';
-  }
-  if (supportPanel && !supportPanel.hidden && !event.target.closest('.category-wrap')) setCategoryMenu(false);
 });
 
 document.addEventListener('keydown', event => {
@@ -118,7 +90,6 @@ document.addEventListener('keydown', event => {
     promoOverlay?.setAttribute('aria-hidden', 'true');
     sessionStorage.setItem('promo-dismissed', 'true');
     closeBirth();
-    closeChat();
   }
 });
 
@@ -182,24 +153,6 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   }
   const dialog = document.querySelector('.birth-dialog');
   if (dialog) dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'smooth' });
-});
-
-const supportForm = document.getElementById('support-form');
-if (supportForm) supportForm.addEventListener('submit', event => {
-  event.preventDefault();
-  const input = document.getElementById('support-input');
-  const message = input.value.trim();
-  if (!message) return;
-  const messages = document.getElementById('support-messages');
-  messages.insertAdjacentHTML('beforeend', `<p class="user-message"></p>`);
-  messages.lastElementChild.textContent = message;
-  input.value = '';
-  messages.scrollTop = messages.scrollHeight;
-  setTimeout(() => {
-    messages.insertAdjacentHTML('beforeend', '<p class="support-auto-reply">已收到你的问题。这是本地示范回复，正式客服尚未开放，请先参考首页的常见问题。</p>');
-    messages.scrollTop = messages.scrollHeight;
-  }, 600);
-  showToast('此示范客服不会传送讯息至外部服务');
 });
 
 const today = new Date();

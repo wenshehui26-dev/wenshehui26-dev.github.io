@@ -13,8 +13,13 @@
   <meta property="og:locale" content="zh_CN">
   <meta property="og:title" content="易知阁｜八字、爱情运、财运与合盘">
   <meta property="og:description" content="以温柔、清晰的方式阅读你的八字命盘与人生节奏。">
-  <link rel="stylesheet" href="./assets/site.css">
-  <link rel="stylesheet" href="./assets/extra.css?v=m4">
+  <meta property="og:url" content="https://yizhige.top/">
+  <meta property="og:image" content="https://yizhige.top/assets/cards/hero-bazi.jpg">
+  <meta property="og:image:width" content="1080">
+  <meta property="og:image:height" content="1920">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="stylesheet" href="./assets/site.css?v=s2">
+  <link rel="stylesheet" href="./assets/extra.css?v=m5">
   <link rel="stylesheet" href="./assets/vn-enhance.css?v=m5">
   <link rel="stylesheet" href="./assets/vn-clips.css?v=m4">
   <link rel="stylesheet" href="./assets/vn-match.css?v=m4">
@@ -22,15 +27,15 @@
   <link rel="stylesheet" href="./assets/service-frame.css?v=s1">
   <link rel="stylesheet" href="./assets/result-modules.css?v=r3">
   <link rel="stylesheet" href="./assets/search-frame.css?v=q1">
-  <script src="./assets/site.js?v=c2" defer></script>
+  <script src="./assets/site.js?v=c3" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
-  <script src="./assets/service-frame.js?v=s3" defer></script>
+  <script src="./assets/service-frame.js?v=s4" defer></script>
   <script src="./assets/result-modules.js?v=r3" defer></script>
   <script src="./assets/vn-enhance.js?v=m5" defer></script>
   <script src="./assets/vn-clips.js?v=m4" defer></script>
   <script src="./assets/vn-match.js?v=m8" defer></script>
-  <script src="./assets/home-frame.js?v=h3" defer></script>
+  <script src="./assets/home-frame.js?v=h4" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
   <script src="./assets/session-reset.js?v=x2" defer></script>
 </head>
@@ -107,7 +112,7 @@
   <div class="promo-overlay open" id="promo-overlay" aria-hidden="false">
     <section class="promo-dialog" role="dialog" aria-modal="true" aria-labelledby="promo-title">
       <div class="promo-art" aria-hidden="true"><span class="promo-orbit"></span><span class="promo-spark">✦</span><span class="promo-seal">初</span><div><small>初次探索小礼</small><strong id="promo-title">为初次探索<br>留一份小小礼遇</strong><i>从认识自己的第一步开始</i></div></div>
-      <button class="promo-cta" type="button" data-dismiss-promo data-open-birth style="width:100%;border:0;cursor:pointer;font-family:inherit">开始免费八字分析 <span>→</span></button>
+      <button class="promo-cta" type="button" data-dismiss-promo data-open-birth>开始免费八字分析 <span>→</span></button>
       <div class="promo-actions"><button type="button" data-dismiss-promo>今天先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
     </section>
   </div>
@@ -157,14 +162,6 @@
     </section>
   </div>
 
-  <aside class="support-panel" id="support-panel" aria-label="客服中心" hidden>
-    <div class="support-head"><span class="support-avatar">✦</span><div><strong>易知阁客服中心</strong><small>通常很快就会回复</small></div><button type="button" class="support-close" data-close-chat aria-label="关闭客服">×</button></div>
-    <div class="support-content"><p class="support-question">有什么可以帮助你？</p><p class="muted">请先选择问题类型。</p>
-      <div class="category-wrap"><button id="category-button" class="category-button" type="button" aria-expanded="false">请选择问题类型 <span>⌄</span></button><div class="category-menu" id="category-menu" hidden><button type="button">命盘分析与结果</button><button type="button">付款与订单问题</button><button type="button">账号与个人资料</button><button type="button">其他服务问题</button></div></div>
-      <div class="support-messages" id="support-messages"></div>
-    </div>
-    <form class="support-compose" id="support-form"><button type="button" class="attach-button" aria-label="附加档案">＋</button><input id="support-input" type="text" placeholder="请输入讯息" aria-label="请输入讯息"><button class="send-button" type="submit" aria-label="送出">↑</button></form>
-  </aside>
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 </body>
 </html>
