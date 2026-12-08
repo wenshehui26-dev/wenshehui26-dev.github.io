@@ -28,14 +28,14 @@
   <link rel="stylesheet" href="./assets/result-modules.css?v=r3">
   <link rel="stylesheet" href="./assets/search-frame.css?v=q1">
   <link rel="stylesheet" href="./assets/date-select.css?v=d1">
-  <script src="./assets/site.js?v=c8" defer></script>
+  <script src="./assets/site.js?v=c9" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
-  <script src="./assets/service-frame.js?v=s4" defer></script>
+  <script src="./assets/service-frame.js?v=s5" defer></script>
   <script src="./assets/result-modules.js?v=r3" defer></script>
   <script src="./assets/vn-enhance.js?v=m5" defer></script>
   <script src="./assets/vn-clips.js?v=m4" defer></script>
-  <script src="./assets/vn-match.js?v=m9" defer></script>
+  <script src="./assets/vn-match.js?v=m10" defer></script>
   <script src="./assets/home-frame.js?v=h4" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
   <script src="./assets/session-reset.js?v=x2" defer></script>
@@ -120,7 +120,7 @@
   </div>
   <div class="overlay vn-overlay" id="birth-overlay" aria-hidden="true">
     <button class="vn-close" type="button" data-close-birth aria-label="关闭">×</button>
-    <button class="vn-skip" type="button" data-skip-intro>跳過故事 &gt;</button>
+    <button class="vn-skip" type="button" data-skip-intro>跳过故事 &gt;</button>
     <div class="vn-stage">
       <div class="dialog-rain"></div>
       <div class="dialog-lantern"></div>
@@ -129,32 +129,32 @@
     <section class="vn-textbox" role="dialog" aria-modal="true" aria-labelledby="birth-title">
       <h2 id="birth-title" class="sr-only">开始免费八字分析</h2>
       <div class="vn-intro" id="vn-intro">
-        <div class="vn-intro-line" data-intro="0">哎，你來啦，快進來，快進來，一路過來很累吧，先坐一下喘口氣。</div>
-        <div class="vn-intro-line" data-intro="1" hidden>今天想問什麼都可以哦，不用緊張，放輕鬆聊就好。</div>
-        <div class="vn-intro-line" data-intro="2" hidden>我看一下哦……</div>
-        <div class="vn-intro-line" data-intro="3" hidden>哎，你身上的氣場跟一般人不太一樣哎。</div>
-        <div class="vn-intro-line" data-intro="4" hidden>來，我們一起看看你的命盤吧。</div>
+        <div class="vn-intro-line" data-intro="0" data-voice="/assets/voice/intro-0.mp3">哎，你来啦，快进来，快进来，一路过来很累吧，先坐一下喘口气。</div>
+        <div class="vn-intro-line" data-intro="1" hidden data-voice="/assets/voice/intro-1.mp3">今天想问什么都可以哦，不用紧张，放轻松聊就好。</div>
+        <div class="vn-intro-line" data-intro="2" hidden data-voice="/assets/voice/intro-2.mp3">我看一下哦……</div>
+        <div class="vn-intro-line" data-intro="3" hidden data-voice="/assets/voice/intro-3.mp3">哎，你身上的气场跟一般人不太一样哎。</div>
+        <div class="vn-intro-line" data-intro="4" hidden data-voice="/assets/voice/intro-4.mp3">来，我们一起看看你的命盘吧。</div>
         <button class="vn-next vn-intro-next" type="button" data-intro-next aria-label="继续">→</button>
       </div>
       <div class="vn-progress" id="vn-progress" aria-hidden="true" hidden><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i></div>
       <form id="birth-form" class="guided-form" autocomplete="off" hidden>
         <div class="dialog-step" data-step="0">
-          <p class="dialog-say vn-say">你身上的气场跟一般人不太一样……要不要让我看看，你的命盘里藏着什么？</p>
+          <p class="dialog-say vn-say" data-voice="/assets/voice/q-0.mp3">你身上的气场跟一般人不太一样……要不要让我看看，你的命盘里藏着什么？</p>
           <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2026-12-31"></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="1" hidden>
-          <p class="dialog-say vn-say">好，记下了。那——你出生的时辰，还记得吗？</p>
+          <p class="dialog-say vn-say" data-voice="/assets/voice/q-1.mp3">好，记下了。那——你出生的时辰，还记得吗？</p>
           <div class="vn-input"><select name="birthTime"><option value="unknown">不确定／不知道</option><option>子时（23:00–00:59）</option><option>丑时（01:00–02:59）</option><option>寅时（03:00–04:59）</option><option>卯时（05:00–06:59）</option><option>辰时（07:00–08:59）</option><option>巳时（09:00–10:59）</option><option>午时（11:00–12:59）</option><option>未时（13:00–14:59）</option><option>申时（15:00–16:59）</option><option>酉时（17:00–18:59）</option><option>戌时（19:00–20:59）</option><option>亥时（21:00–22:59）</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="2" hidden>
-          <p class="dialog-say vn-say">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
+          <p class="dialog-say vn-say" data-voice="/assets/voice/q-2.mp3">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
           <div class="vn-input"><select name="gender"><option>不指定</option><option>女性</option><option>男性</option><option>其他</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="3" hidden>
-          <p class="dialog-say vn-say">最后一步了。我该怎么称呼你？</p>
+          <p class="dialog-say vn-say" data-voice="/assets/voice/q-3.mp3">最后一步了。我该怎么称呼你？</p>
           <div class="vn-input"><input name="displayName" type="text" autocomplete="off" placeholder="如何称呼你？" maxlength="20"></div>
           <button class="vn-next" type="submit" aria-label="查看我的命盘">→</button>
         </div>

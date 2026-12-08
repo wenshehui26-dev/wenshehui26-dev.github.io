@@ -102,7 +102,7 @@
     const st = document.createElement('div');
     st.className = 'dialog-step'; st.dataset.step = i; if (i) st.hidden = true;
     const p = document.createElement('p');
-    p.className = 'dialog-say vn-say'; p.textContent = s.say; p.dataset.full = s.say; p.dataset.lang = 'zh-CN';
+    p.className = 'dialog-say vn-say'; p.textContent = s.say; p.dataset.full = s.say; p.dataset.lang = 'zh-CN'; p.dataset.voice = '/assets/voice/match-' + i + '.mp3';
     st.appendChild(p);
     if (s.t === 'date' || s.t === 'name') {
       const wrap = document.createElement('div'); wrap.className = 'vn-input';

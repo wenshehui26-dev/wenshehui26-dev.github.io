@@ -129,13 +129,16 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   const nodeText = window.ChartFix ? ChartFix.nodeText(data.term_info, y, m, d, hourUnknown ? '' : timeKey, hourUnknown, bi.bazi) : '';
   const ELEMENT_OF_STEM = { '甲': '木', '乙': '木', '丙': '火', '丁': '火', '戊': '土', '己': '土', '庚': '金', '辛': '金', '壬': '水', '癸': '水' };
   const HOST_LINE_BY_ELEMENT = {
-    '木': '你的日主属木，像一棵安静生长的树——看着不急不躗，底下的根其实扎得很深。',
+    '木': '你的日主属木，像一棵安静生长的树——看着不急不躁，底下的根其实扎得很深。',
     '火': '你的日主属火，是那种一点就亮的人，身边的气氛常常因为你而活起来。',
     '土': '你的日主属土，稳得很，别人靠着你的时候，你常常自己都没察觉。',
     '金': '你的日主属金，有自己的分寸和轮廓，看似收着，骨子里却很有主见。',
     '水': '你的日主属水，适应力比别人想的更强，换个环境也能很快找到自己的样子。',
   };
-  const hostLine = HOST_LINE_BY_ELEMENT[ELEMENT_OF_STEM[bi.daymaster]] || '';
+  const hostEl = ELEMENT_OF_STEM[bi.daymaster];
+  const hostLine = HOST_LINE_BY_ELEMENT[hostEl] || '';
+  // 结果页角色点评对应的录音：reaction-木 / 火 / 土 / 金 / 水
+  const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3') + '"' : '';
   const pos = ['年柱', '月柱', '日柱', '时柱'];
   const pillars = bi.bazi.map((gz, i) => {
     if (i === 3 && hourUnknown) return '<span><small>时柱</small><b>待补</b><i>出生时辰未定</i></span>';
@@ -144,7 +147,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   const dayun = showDayun
     ? `<p><strong>起运：</strong>${escHtml(data.base_info.qiyun)}</p><p><strong>大运：</strong>${data.dayun_info.big.map((gz, i) => `${Math.floor(data.dayun_info.big_start_age[i])}岁 ${escHtml(gz)}`).join(' · ')}</p>`
     : '<p>未选择性别，大运不显示。</p>';
-  result.innerHTML = `${hostLine ? `<p class="dialog-say host-reaction">${escHtml(hostLine)}</p>` : ''}<span class="eyebrow">易知阁排盘</span><h3>${name ? escHtml(name) + '，' : ''}你的八字</h3><div class="pillars">${pillars}</div><p><strong>日主：</strong>${escHtml(bi.daymaster)}（${escHtml(bi.na_yin[2])}）　<strong>格局：</strong>${escHtml(geju)}</p><p><strong>空亡：</strong>${escHtml(bi.kw)}　<strong>日柱十二运：</strong>${escHtml(bi.day_cs[2])}</p>${dayun}${nodeText ? `<p class="chart-note">${escHtml(nodeText)}</p>` : ''}<small class="result-disclaimer">排盘由易知阁计算，仅供自我探索参考，不构成专业建议。</small>`;
+  result.innerHTML = `${hostLine ? `<p class="dialog-say host-reaction"${hostVoice}>${escHtml(hostLine)}</p>` : ''}<span class="eyebrow">易知阁排盘</span><h3>${name ? escHtml(name) + '，' : ''}你的八字</h3><div class="pillars">${pillars}</div><p><strong>日主：</strong>${escHtml(bi.daymaster)}（${escHtml(bi.na_yin[2])}）　<strong>格局：</strong>${escHtml(geju)}</p><p><strong>空亡：</strong>${escHtml(bi.kw)}　<strong>日柱十二运：</strong>${escHtml(bi.day_cs[2])}</p>${dayun}${nodeText ? `<p class="chart-note">${escHtml(nodeText)}</p>` : ''}<small class="result-disclaimer">排盘由易知阁计算，仅供自我探索参考，不构成专业建议。</small>`;
   const submitBtn = birthForm.querySelector('button[type="submit"], .full-width');
   if (submitBtn) {
     const originalText = submitBtn.textContent;
