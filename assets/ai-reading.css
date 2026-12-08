@@ -1,0 +1,20 @@
+/* 八字命盘解读（AI）卡片，接在排盘结果后面 */
+.ai-reading { margin-top: 14px; padding: 14px; border: 1px solid #ffd2303b; border-radius: 14px; background: #ffffff08; }
+.ai-reading .eyebrow { display: block; margin-bottom: 8px; color: var(--gold, #ffd230); font-weight: 700; letter-spacing: .1em; }
+.ai-title { margin: 0 0 6px; font: 700 17px/1.4 "Noto Serif TC", serif; color: #fff; }
+.ai-desc { margin: 0 0 10px; font-size: 13px; line-height: 1.8; color: #ffffffd9; }
+.ai-sec { margin: 0 0 10px; }
+.ai-sec b { display: block; margin-bottom: 2px; color: var(--gold, #ffd230); font-size: 12.5px; font-weight: 600; }
+.ai-sec p { margin: 0; font-size: 12.5px; line-height: 1.75; color: #ffffffd0; }
+.ai-advice { margin: 12px 0; text-align: center; color: var(--gold, #ffd230); font: 600 14px/1.6 "Noto Serif TC", serif; }
+.ai-note { margin: 0 0 10px; font-size: 13px; line-height: 1.75; color: #ffffffd0; }
+.ai-loading { display: flex; align-items: center; gap: 10px; margin: 4px 0 6px; font-size: 13px; color: #ffffffcc; }
+.ai-loading i { width: 14px; height: 14px; border: 2px solid #ffffff30; border-top-color: var(--gold, #ffd230); border-radius: 50%; animation: ai-spin 1s linear infinite; }
+@keyframes ai-spin { to { transform: rotate(360deg); } }
+.ai-retry, .ai-unlock { display: block; width: 100%; box-sizing: border-box; margin-top: 8px; padding: 11px 14px; border: 0; border-radius: 12px; background: var(--gold, #ffd230); color: #1a1205; font: 700 14px/1.2 inherit; text-align: center; text-decoration: none; cursor: pointer; }
+.ai-lock { margin-top: 12px; padding-top: 12px; border-top: 1px dashed #ffffff26; }
+.ai-lock-t { margin-bottom: 6px; font-size: 13px; font-weight: 700; color: #ffffffe6; }
+.ai-lock ul { margin: 0 0 8px; padding-left: 1.2em; font-size: 12px; line-height: 1.8; color: #ffffffb0; }
+.ai-blur { margin: 6px 0; font-size: 12.5px; line-height: 1.7; color: #ffffffcc; filter: blur(5px); user-select: none; pointer-events: none; }
+.ai-lock small { display: block; margin-top: 6px; font-size: 11px; color: #ffffff8c; }
+.ai-basis { display: block; margin-top: 10px; font-size: 11px; line-height: 1.6; color: #ffffff80; }

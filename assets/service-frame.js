@@ -46,7 +46,7 @@
     + '<ul class="svc-fit"></ul>'
     + '<div class="svc-get"><strong>现在你会得到</strong><ul></ul><small class="svc-note"></small></div></div>'
     + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button>'
-    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。仅供自我探索参考。</small></div>';
+    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读服务会另把排盘结果（不含姓名）发送给 AI 服务生成文字，合盘除外。仅供自我探索参考。</small></div>';
   document.body.appendChild(page);
   const $ = s => page.querySelector(s);
   const cta = $('.svc-cta');

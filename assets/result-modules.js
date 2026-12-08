@@ -203,7 +203,7 @@
     const blocks = m.build(parse(data, ctx));
     return `<section class="svc-result" data-svc="${esc(key)}"><span class="eyebrow">专项 · ${esc(m.name)}</span>`
       + blocks.map(renderBlock).join('')
-      + `<small class="sr-basis">依据：${esc(m.basis)}。由固定规则从你的命盘字段推出，不调用 AI，仅供自我探索参考。</small></section>`;
+      + `<small class="sr-basis">依据：${esc(m.basis)}。本区块由固定规则从你的命盘字段推出，不含 AI 生成内容，仅供自我探索参考。</small></section>`;
   }
 
   /* ---------- 接入：记下排盘接口的返回，结果出现后追加专项 ---------- */
@@ -222,7 +222,7 @@
     svc.classList.add('is-lead');
     // h3 与专项之间的内容（四柱、日主、格局、空亡、起运、大运）整体收进折叠区
     const base = [];
-    for (let n = h3.nextElementSibling; n && n !== svc; n = n.nextElementSibling) { if (n.classList.contains('chart-note')) continue; base.push(n); }   // 节气交接提示留在折叠区外
+    for (let n = h3.nextElementSibling; n && n !== svc; n = n.nextElementSibling) { if (n.classList.contains('chart-note') || n.classList.contains('ai-reading')) continue; base.push(n); }   // 节气交接提示留在折叠区外
     const det = document.createElement('details');
     det.className = 'chart-base';
     const sum = document.createElement('summary');
