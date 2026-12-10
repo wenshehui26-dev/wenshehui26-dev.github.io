@@ -2,10 +2,12 @@
    /use-bazi 扣一次免费额度并拿一次性通行证 → /v1/messages 让 Claude 生成 → 失败时 /refund-grant 退回额度。
    后端、额度、提示词都沿用老版；新老两边共用浏览器里的 yzg_uid / yzg_utk，是同一个账号。
    发给 AI 的只有排盘结果字段（四柱、十神、藏干、长生、纳音、空亡、大运），不含姓名。
+   付费：基础解读用完后 ¥9.9 一次；完整深批 ¥19.9（积分），弹窗付款沿用老版 /create-order、/order-status 和同一批收款码，结果存在本机浏览器。
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
   const API = 'https://api.yizhige.top';
-  const OLD_PAGE = '/bazi/v2/';
+  const QR_BASE = 'https://wenshehui26-dev.github.io/bazi/';   // 和老版同一批收款码图片（qr_990.png / qr_1990.png）
+  const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png' };
   const HOURS = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
   const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。';
   const FOCUS = '综合（综合四柱、五行、事业、财运、感情与大运，给出完整解读。）';
@@ -139,17 +141,14 @@
     setCard(card, '<p class="ai-note">' + esc(msg) + '</p>' + (withRetry ? '<button type="button" class="ai-retry">重试</button>' : ''), 'is-note');
     const b = card.querySelector('.ai-retry'); if (b) b.addEventListener('click', retry);
   }
-  function showPaywall(card) {
-    setCard(card,
-      '<p class="ai-note">你的免费 AI 解读已经用完了。完整版有基础解读（¥9.9 起）和完整深批（¥19.9），在完整版里重新输入一次出生资料即可。</p>'
-      + '<a class="ai-unlock" href="' + OLD_PAGE + '">去完整版查看</a>', 'is-note');
-  }
   function sec(icon, title, text) { return '<div class="ai-sec"><b>' + icon + ' ' + title + '</b><p>' + esc(text || '—') + '</p></div>'; }
+  const DEEP_LABEL = '解锁完整深批 · ¥19.9';
   const LOCK = r => '<div class="ai-lock"><div class="ai-lock-t">🔒 完整命局深批</div>'
     + '<ul><li>流年详批 · 今年每月关键时机</li><li>贵人方位 · 你的专属助运方向</li><li>命中转折点 · 具体年份与信号</li><li>感情细节 · 姻缘时机与对象特征</li><li>财富密码 · 最适合你的赚钱方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
-    + '<a class="ai-unlock" href="' + OLD_PAGE + '">解锁完整深批 · ¥19.9</a>'
-    + '<small>深批目前在完整版页面办理，需要在那里重新输入一次出生资料。</small></div>';
+    + '<button type="button" class="ai-unlock" data-deep>' + DEEP_LABEL + '</button>'
+    + '<small>一次性付费，生成后保存在本机浏览器；换设备或清除浏览器数据后无法找回。</small>'
+    + '<div class="ai-deep" data-deep-out hidden></div></div>';
   function showServiceReading(card, r, svc) {
     setCard(card,
       '<h4 class="ai-title">' + esc(r.title || svc.name) + '</h4>'
@@ -164,12 +163,183 @@
       + sec('✦', '日主深度解读', r.rizhu_analysis) + sec('⚖', '五行格局', r.wuxing_balance)
       + sec('🏛', '事业方向', r.career) + sec('💰', '财运分析', r.wealth)
       + sec('♡', '感情婚姻', r.relationship) + sec('⟳', '大运提示', r.dayun_hint)
-      + '<p class="ai-advice">“' + esc(r.advice || '命由己造，相由心生') + '”</p>'
-      + '<div class="ai-lock"><div class="ai-lock-t">🔒 完整命局深批</div>'
-      + '<ul><li>流年详批 · 今年每月关键时机</li><li>贵人方位 · 你的专属助运方向</li><li>命中转折点 · 具体年份与信号</li><li>感情细节 · 姻缘时机与对象特征</li><li>财富密码 · 最适合你的赚钱方式</li></ul>'
-      + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
-      + '<a class="ai-unlock" href="' + OLD_PAGE + '">解锁完整深批 · ¥19.9</a>'
-      + '<small>深批目前在完整版页面办理，需要在那里重新输入一次出生资料。</small></div>', 'is-done');
+      + '<p class="ai-advice">“' + esc(r.advice || '命由己造，相由心生') + '”</p>' + LOCK(r), 'is-done');
+  }
+  function showPaywall(card, again) {
+    setCard(card,
+      '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次需一次性付费 ¥9.9（八字、事业、运势等单人解读通用）。</p>'
+      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次 AI 解读</button>', 'is-note');
+    const b = card.querySelector('[data-buy]');
+    b.addEventListener('click', async () => {
+      b.disabled = true;
+      const res = await payFlow('bazi_basic');
+      b.disabled = false;
+      if (res === 'paid' || res === 'not_needed') again();
+    });
+  }
+
+  /* ---------- 付款弹窗：沿用老版的 /create-order、/order-status 和同一批收款码；金额按标价，匹配靠金额 ---------- */
+  let payEl = null, payTok = 0, payPoll = null, payTick = null;
+  function payUI() {
+    if (payEl) return payEl;
+    const el = document.createElement('div');
+    el.className = 'ai-pay'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
+    el.innerHTML = '<div class="ai-pay-box"><button type="button" class="ai-pay-close" aria-label="关闭">✕</button>'
+      + '<div class="ai-pay-title"></div><div class="ai-pay-sub"></div><img class="ai-pay-qr" alt="收款码"><div class="ai-pay-tip"></div>'
+      + '<button type="button" class="ai-pay-btn" hidden></button></div>';
+    document.body.appendChild(el);
+    payEl = el; return el;
+  }
+  const payStop = () => { clearInterval(payPoll); clearInterval(payTick); payPoll = payTick = null; };
+  function payShow(title, sub, tip, qr, btn) {
+    const el = payUI(), q = s => el.querySelector(s);
+    q('.ai-pay-title').textContent = title; q('.ai-pay-sub').textContent = sub || ''; q('.ai-pay-tip').textContent = tip || '';
+    const img = q('.ai-pay-qr');
+    if (qr) { img.onerror = () => { q('.ai-pay-tip').textContent = '收款码图片没有加载出来，请关闭后刷新页面重试。'; }; img.src = QR_BASE + qr; img.style.display = 'block'; }
+    else { img.style.display = 'none'; }
+    const b = q('.ai-pay-btn');
+    if (btn) { b.hidden = false; b.textContent = btn.text; b.onclick = btn.fn; } else { b.hidden = true; b.onclick = null; }
+  }
+  /* 返回 'paid'（付款到账）、'not_needed'（服务器说不需要付款）、'closed'（用户关闭） */
+  function payFlow(product) {
+    return new Promise(resolve => {
+      const el = payUI(); const my = ++payTok; let renew = 0, done = false;
+      const finish = r => { if (done) return; done = true; payTok++; payStop(); el.classList.remove('show'); resolve(r); };
+      el.querySelector('.ai-pay-close').onclick = () => finish('closed');
+      const begin = async () => {
+        payStop(); payShow('正在生成订单…', '', '', null, null);
+        let r, d;
+        try {
+          r = await fetch(API + '/create-order', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), product }) });
+          d = await r.json().catch(() => ({}));
+        } catch (e) { if (my === payTok) payShow('网络错误', '', '网络不稳，请重试。', null, { text: '重试', fn: begin }); return; }
+        if (my !== payTok) return;
+        if (r.status === 409) { payShow('当前有人在付款', '', '同一金额同一时间只能处理一单，请 ' + (d.retry_after || 30) + ' 秒后重试。', null, { text: '重试', fn: begin }); return; }
+        if (r.status === 400 && d.error === 'not_needed') { finish('not_needed'); return; }
+        if (r.status === 429) { payShow('操作太频繁', '', '今天下单次数过多，请明天再试。', null, null); return; }
+        if (!r.ok) { payShow('下单失败', '', String(d.error || r.status), null, { text: '重试', fn: begin }); return; }
+        const orderId = d.orderId, expiresAt = d.expires_at;
+        payShow('请支付 ¥' + (d.amount_cents / 100).toFixed(2), '', '请按此金额准确支付，到账后自动继续，请勿关闭页面。', PAY_QR[product], null);
+        const tick = () => {
+          const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+          el.querySelector('.ai-pay-sub').textContent = '10 分钟内有效 · 剩余 ' + String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+        };
+        tick(); payTick = setInterval(tick, 1000);
+        payPoll = setInterval(async () => {
+          try {
+            const sr = await fetch(API + '/order-status?id=' + encodeURIComponent(orderId));
+            const sd = await sr.json();
+            if (my !== payTok) return;
+            if (sd.status === 'paid') finish('paid');
+            else if (sd.status === 'expired') {
+              payStop();
+              if (renew < 3) { renew++; payShow('订单已过期', '', '正在重新下单…', null, null); setTimeout(() => { if (my === payTok && !done) begin(); }, 1500); }
+              else payShow('订单已过期', '', '如果你已经付款，请关闭本窗口，稍后再点解锁；没付款可以重新下单。', null, { text: '重新下单', fn: () => { renew = 0; begin(); } });
+            }
+          } catch (_) {}
+        }, 3000);
+      };
+      el.classList.add('show'); begin();
+    });
+  }
+
+  /* ---------- 完整深批：用积分换一次性通行证 → 生成 → 保存在本机 ---------- */
+  const DEEP_SECS = [['core_secret', '命局核心秘密', '✦'], ['personality_deep', '性格深度剖析', '◈'], ['career_detail', '事业详批', '◆'], ['wealth_detail', '财运详批', '◇'], ['love_detail', '感情详批', '♡'], ['year_forecast', '今年运势', '◎'], ['turning_points', '命中转折点', '▷'], ['action_advice', '行动建议', '★']];
+  const deepKey = (pd, ctx) => 'yzg_deep:' + [((pd.bazi_info || {}).bazi || []).join(''), ctx.gender || '', ctx.hourUnknown ? 'h0' : 'h1'].join('|');
+  const loadDeep = k => { try { const v = JSON.parse(lsGet(k) || 'null'); return v && (v.d || v.raw) ? v : null; } catch (_) { return null; } };
+  const saveDeep = (k, v) => lsSet(k, JSON.stringify(v));
+  function renderDeep(out, v) {
+    let html = '';
+    if (v.d) {
+      html += (v.d.title ? '<h4 class="ai-title">' + esc(v.d.title) + '</h4>' : '') + DEEP_SECS.filter(x => v.d[x[0]]).map(x => sec(x[2], x[1], v.d[x[0]])).join('');
+    } else {
+      html += String(v.raw || '').split(/\n+/).filter(Boolean).map(p => '<p class="ai-desc">' + esc(p) + '</p>').join('');
+    }
+    out.hidden = false;
+    out.innerHTML = '<div class="ai-deep-h">✦ 完整命局深批</div>' + html + '<small class="ai-basis">深批由 AI 生成，已保存在本机浏览器；仅供自我探索参考，不构成专业建议。</small>';
+  }
+  async function takeDeepGrant() {
+    const r = await fetch(API + '/use-bazi-deep', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId() }) });
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 403 && d.error === 'insufficient_credits') return null;
+    if (!r.ok || !d.grant) throw new Error('解锁失败（' + (d.error || r.status) + '）');
+    return d.grant;
+  }
+  async function creditsLabel(btn) {
+    try {
+      const r = await fetch(API + '/user-info?userId=' + encodeURIComponent(getUserId()), { headers: headers() });
+      const d = await r.json(); const n = d.bazi_credits || 0;
+      if (btn.isConnected && !btn.disabled && n > 0) btn.textContent = '使用积分解锁深批（剩余' + n + '次）';
+    } catch (_) {}
+  }
+  async function callDeep(grant, pd, ctx) {
+    const y = ctx.year;
+    const bi = pd.bazi_info || {}, base = pd.base_info || {};
+    const data = pack(pd, ctx);
+    let geju = '';
+    try { geju = (window.ChartFix && window.ChartFix.geju && window.ChartFix.geju(bi.daymaster, (bi.bazi || [])[1])) || base.zhengge || ''; } catch (_) {}
+    if (geju) data.命格 = geju;
+    const notes = [];
+    if (ctx.hourUnknown) notes.push('出生时辰不详，时柱没有数据，请不要依据时柱下结论，也不要编造时柱信息。');
+    if (!ctx.hasGender) notes.push('性别未提供，没有大运数据：涉及大运、流年的内容只写「提供性别后可推算」，不要编造年份。');
+    const user = '请对以下八字进行【完整深度批命】，远比基础解读更深入详尽。'
+      + '\n当前年份：' + y + '年（' + ganzhi(y) + '年）；明年：' + (y + 1) + '年（' + ganzhi(y + 1) + '年）。'
+      + '\n数据说明：四柱按年柱、月柱、日柱、时柱标注；日主是日柱的天干，月令是月柱的地支，请据此判断，不要把日柱、时柱的地支当成月令。'
+      + '\n\n【排盘数据】\n' + JSON.stringify(data, null, 2)
+      + (notes.length ? '\n\n【补充说明】' + notes.join('') : '')
+      + '\n\n【深批要求】请输出JSON格式，字符串内部不要出现英文双引号（强调请用「」），字段如下：\n{"title":"深批标题","core_secret":"命局核心秘密200字内","personality_deep":"性格深度剖析150字内，区分表面与内在","career_detail":"事业详批150字内","wealth_detail":"财运详批150字内","love_detail":"感情详批150字内","year_forecast":"今年运势150字内，结合大运流年说出具体月份","turning_points":"命中转折点100字内，列出2-3个关键年份及变化","action_advice":"行动建议100字内，给出3条趋吉避凶建议"}\n\n直接输出JSON，不要markdown代码块。';
+    const r = await fetch(API + '/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'x-grant': grant || '' },
+      body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 3000, temperature: 0.3, system: SYSTEM, messages: [{ role: 'user', content: user }] }),
+    });
+    if (!r.ok) throw new Error('深批请求失败 (' + r.status + ')');
+    const j = await r.json();
+    const raw = ((j.content || []).find(b => b.type === 'text') || {}).text || '';
+    if (!raw.trim()) throw new Error('深批内容为空');
+    try { const o = parseReply(raw); if (DEEP_SECS.some(x => o[x[0]])) return { d: o }; } catch (_) {}
+    return { raw: raw.replace(/```json|```/g, '').trim() };   // 通行证已被服务器用掉，拿到了文字就原样给用户，不让付过的钱白花
+  }
+  let deepBusy = false;
+  function wireDeep(card, pd, ctx) {
+    const btn = card.querySelector('[data-deep]'), out = card.querySelector('[data-deep-out]'), lock = card.querySelector('.ai-lock');
+    if (!btn || !out) return;
+    const key = deepKey(pd, ctx);
+    const unlocked = v => { renderDeep(out, v); lock.classList.add('is-unlocked'); };
+    const cached = loadDeep(key);
+    if (cached) { unlocked(cached); return; }
+    creditsLabel(btn);
+    btn.addEventListener('click', async () => {
+      if (deepBusy) return;
+      deepBusy = true; btn.disabled = true; btn.textContent = '处理中…';
+      let grant = null;
+      const restore = () => { deepBusy = false; btn.disabled = false; btn.textContent = DEEP_LABEL; creditsLabel(btn); };
+      try {
+        grant = await takeDeepGrant();
+        if (grant === null) {
+          const res = await payFlow('bazi_deep');
+          if (res === 'closed') return restore();
+          grant = await takeDeepGrant();
+          if (grant === null) { out.hidden = false; out.innerHTML = '<p class="ai-note">付款已确认，但积分还没到账。请稍等一会儿，再点一次「解锁」。</p>'; return restore(); }
+        }
+      } catch (e) { out.hidden = false; out.innerHTML = '<p class="ai-note">' + esc(e && e.message ? e.message : '网络不稳，请重试') + '</p>'; return restore(); }
+      out.hidden = false;
+      out.innerHTML = '<p class="ai-loading"><i></i><span data-step>分析命局深层结构…</span></p>';
+      const steps = ['分析命局深层结构…', '推算流年关键节点…', '解读感情财运密码…', '生成完整深批报告…'];
+      let n = 0; const stepEl = out.querySelector('[data-step]');
+      const timer = setInterval(() => { n = (n + 1) % steps.length; if (stepEl) stepEl.textContent = steps[n]; }, 2500);
+      try {
+        const v = await callDeep(grant, pd, ctx);
+        clearInterval(timer);
+        saveDeep(key, v);                      // 先存再显示：就算页面已被关掉，付过的内容也不会丢
+        if (card.isConnected) unlocked(v);
+        deepBusy = false;
+      } catch (e) {
+        clearInterval(timer);
+        await refund(grant);
+        if (card.isConnected) { out.innerHTML = '<p class="ai-note">深批没有生成成功，已尝试退回积分（' + esc(e && e.message ? e.message : '未知错误') + '）。可以再点一次「解锁」重试。</p>'; restore(); } else deepBusy = false;
+      }
+    });
   }
 
   /* ---------- 流程 ---------- */
@@ -180,7 +350,7 @@
   const ctxNow = () => {
     const v = (form.elements.birthTime && form.elements.birthTime.value) || '';
     const g = (form.elements.gender && form.elements.gender.value) || '';
-    return { hourUnknown: !HOURS.includes(String(v).slice(0, 2)), hasGender: g === '男性' || g === '女性' };
+    return { hourUnknown: !HOURS.includes(String(v).slice(0, 2)), hasGender: g === '男性' || g === '女性', gender: g };
   };
 
   async function run(card, chartP, ctx, mySeq) {
@@ -193,7 +363,7 @@
       if (r.status === 403) {
         const d = await r.json().catch(() => ({}));
         clearInterval(timer);
-        return d.error === 'limit_reached' ? showPaywall(card) : showNote(card, '暂时无法确认你的免费次数，请稍后重试。', true, () => run(card, chartP, ctx, mySeq));
+        return d.error === 'limit_reached' ? showPaywall(card, () => run(card, chartP, ctx, mySeq)) : showNote(card, '暂时无法确认你的免费次数，请稍后重试。', true, () => run(card, chartP, ctx, mySeq));
       }
       if (!r.ok) throw new Error('http ' + r.status);
       grant = ((await r.json()) || {}).grant || null;
@@ -206,7 +376,7 @@
       if (!pd) throw new Error('排盘数据不可用');
       const rd = await callClaude(grant, pd, ctx);
       clearInterval(timer);
-      if (alive()) { if (ctx.svc) showServiceReading(card, rd, ctx.svc); else showReading(card, rd); }
+      if (alive()) { if (ctx.svc) showServiceReading(card, rd, ctx.svc); else showReading(card, rd); wireDeep(card, pd, ctx); }
     } catch (e) {
       clearInterval(timer);
       await refund(grant);
