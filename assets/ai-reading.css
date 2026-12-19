@@ -21,7 +21,7 @@
 
 /* 完整深批：解锁后显示在锁定区里；付款弹窗 */
 .ai-unlock { appearance: none; -webkit-appearance: none; }
-.ai-unlock[disabled] { opacity: .6; cursor: default; }
+.ai-unlock[disabled] { opacity: .45; filter: grayscale(.5); cursor: not-allowed; }
 .ai-lock.is-unlocked > .ai-lock-t, .ai-lock.is-unlocked > ul, .ai-lock.is-unlocked > .ai-blur, .ai-lock.is-unlocked > .ai-unlock, .ai-lock.is-unlocked > small { display: none; }
 .ai-deep { margin-top: 10px; }
 .ai-deep[hidden] { display: none; }
