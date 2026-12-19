@@ -2,7 +2,8 @@
    - 门开入场 → 人物探头 → 台词逐字出现（一次一句，点一下补全，再点下一句）
    - 问题也由角色"说"出来：说完才出现回答方式；时辰/性别用点选气泡，不是下拉表单
    - 你的回答会以气泡回显，像聊天
-   - 语音：给台词加 data-voice="/assets/voice/xx.mp3" 播放录音；没有录音时用浏览器自带朗读顶替，右上角 🔊 可关
+   - 语音：给台词加 data-voice="/assets/voice/xx.mp3" 播放录音；没有录音时用浏览器自带朗读顶替，右上角 🔊 可关；
+     台词加 data-no-voice 为显式无声：不朗读、不显示播放按钮（全局 🔊 开关保留）
    - 测试：地址加 ?vn=instant 跳过动画 */
 (() => {
   const overlay = document.getElementById('birth-overlay');
@@ -21,11 +22,62 @@
   introLines.forEach(l => { l.dataset.full = l.textContent.trim(); l.dataset.lang = 'zh-TW'; });
   says.forEach(l => { l.dataset.full = l.textContent.trim(); l.dataset.lang = 'zh-CN'; });
 
+  /* ---------- 口型帧：配音播放时按音量切三帧（闭嘴/微张/张开） ---------- */
+  const hostImg = document.getElementById('vn-host-img');
+  const MOUTH = ['/assets/cards/host-welcome.jpg', '/assets/cards/host-mouth-half.jpg', '/assets/cards/host-mouth-open.jpg'];
+  MOUTH.forEach(s => { const i = new Image(); i.src = s; }); // 预加载防闪烁
+  const lip = {
+    raf: 0, timer: 0, ctx: null, frame: 0, lastAt: 0, level: 0,
+    inReadingPose() { return hostImg && /host-reading/.test(hostImg.getAttribute('src') || ''); },
+    set(f) {
+      if (!hostImg || f === this.frame || this.inReadingPose()) return;
+      this.frame = f; hostImg.src = MOUTH[f];
+    },
+    restore() {
+      cancelAnimationFrame(this.raf); clearInterval(this.timer);
+      this.raf = this.timer = 0; this.level = 0;
+      if (hostImg && !this.inReadingPose()) { this.frame = 0; hostImg.src = MOUTH[0]; }
+    },
+    startTimer() { // Analyser 不可用/浏览器朗读时：140ms 循环三帧
+      let i = 0;
+      this.timer = setInterval(() => { i = (i + 1) % 3; this.set(i); }, 140);
+    },
+    start(audio) {
+      this.restore();
+      if (reduce || !hostImg || this.inReadingPose()) return;
+      if (!audio) { this.startTimer(); return; }
+      try {
+        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctx.resume();
+        const srcNode = this.ctx.createMediaElementSource(audio);
+        const analyser = this.ctx.createAnalyser();
+        analyser.fftSize = 512;
+        srcNode.connect(analyser); analyser.connect(this.ctx.destination);
+        const buf = new Uint8Array(analyser.fftSize);
+        const tick = () => {
+          analyser.getByteTimeDomainData(buf);
+          let sum = 0;
+          for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
+          const rms = Math.sqrt(sum / buf.length);
+          this.level = this.level * 0.6 + rms * 0.4; // 平滑
+          const now = performance.now();
+          if (now - this.lastAt >= 90) { // 最短帧时长防抖
+            this.set(this.level < 0.03 ? 0 : this.level < 0.09 ? 1 : 2);
+            this.lastAt = now;
+          }
+          this.raf = requestAnimationFrame(tick);
+        };
+        tick();
+      } catch (e) { this.startTimer(); }
+    }
+  };
+
   /* ---------- 语音 ---------- */
   const speaker = {
     on: localStorage.getItem('vn-voice') !== 'off',
     audio: null,
     stop() {
+      lip.restore();
       if (this.audio) { this.audio.pause(); this.audio = null; }
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     },
@@ -33,16 +85,26 @@
       this.stop();
       if (!this.on) return;
       const src = el.dataset.voice;
-      if (src) { this.audio = new Audio(src); this.audio.play().catch(() => {}); return; }
+      if (src) {
+        this.audio = new Audio(src);
+        this.audio.addEventListener('ended', () => lip.restore());
+        this.audio.addEventListener('pause', () => lip.restore());
+        lip.start(this.audio);
+        this.audio.play().catch(() => lip.restore());
+        return;
+      }
+      if (el.hasAttribute('data-no-voice')) return;   // 显式无声台词：不触发浏览器朗读
       if (!('speechSynthesis' in window)) return;
       const lg = lang || el.dataset.lang || 'zh-CN';
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lg; u.rate = 0.95; u.pitch = 1.12;
-      u.onerror = ev => { if (ev.error && !/^(canceled|interrupted)$/.test(ev.error)) { sndBtn.style.opacity = '.4'; sndBtn.title = '此浏览器的朗读暂时不可用'; } };
+      u.onerror = ev => { lip.restore(); if (ev.error && !/^(canceled|interrupted)$/.test(ev.error)) { sndBtn.style.opacity = '.4'; sndBtn.title = '此浏览器的朗读暂时不可用'; } };
       const norm = v => v.lang.replace('_', '-').toLowerCase();
       const voices = window.speechSynthesis.getVoices();
       const v = voices.find(x => norm(x) === lg.toLowerCase()) || voices.find(x => norm(x).startsWith('zh'));
       if (v) u.voice = v;
+      u.onstart = () => lip.start(null);
+      u.onend = () => lip.restore();
       window.speechSynthesis.speak(u);
     }
   };
@@ -215,11 +277,17 @@
     }).observe(st, { attributes: true, attributeFilter: ['hidden'] });
 
     // 下拉改成点选气泡
+    buildChips(st);
+  });
+
+  // 选项被换掉后（处境问题按服务换选项）重建气泡
+  function buildChips(st) {
     const sel = st.querySelector('select');
     if (!sel) return;
     const wrap = st.querySelector('.vn-input');
     wrap.classList.add('has-chips');
     st.classList.add('is-chip-step');
+    st.querySelectorAll('.vn-chips').forEach(c => c.remove());
     const chips = document.createElement('div');
     chips.className = 'vn-chips';
     [...sel.options].forEach(opt => {
@@ -243,7 +311,7 @@
       chips.appendChild(b);
     });
     wrap.after(chips);
-  });
+  }
 
   /* ---------- 排盘结果：角色说一句，结果单独占版面，不再叠在输入框下 ---------- */
   if (result) {
@@ -261,5 +329,5 @@
   }
 
   // 给 vn-match.js（合盘两人填表）复用：逐字台词、语音、补全
-  window.VN = { type, finish, stop: stopTyping, speaker, typing: () => typingEl, reduce };
+  window.VN = { type, finish, stop: stopTyping, speaker, typing: () => typingEl, reduce, buildChips, lip };
 })();

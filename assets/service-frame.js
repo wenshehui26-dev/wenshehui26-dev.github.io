@@ -46,7 +46,7 @@
     + '<ul class="svc-fit"></ul>'
     + '<div class="svc-get"><strong>现在你会得到</strong><ul></ul><small class="svc-note"></small></div></div>'
     + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button>'
-    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读服务会另把排盘结果（不含姓名）发送给 AI 服务生成文字，合盘除外。仅供自我探索参考。</small></div>';
+    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项仅本次使用、不保存到服务器，刷新即清除。合盘除外。仅供自我探索参考。</small></div>';
   document.body.appendChild(page);
   const $ = s => page.querySelector(s);
   const cta = $('.svc-cta');
@@ -114,22 +114,51 @@
     path:    { title: '职涯命盘', intro: { 1: '人生走到哪个路口，都可以说给我听。', 3: '哎，让我看看，你的优势藏在哪里。', 4: '来，我们一起看看你人生的方向。' }, ask: '想把自己的优势看清楚吗？先告诉我，你是哪天出生的？' },
     balance: { title: '平衡与成长', intro: { 1: '今天想聊聊自己的状态，也很好，放轻松。', 3: '哎，让我看看你身上的五行，哪边多，哪边少。', 4: '来，我们一起看看你的五行平衡。' }, ask: '想看看你的五行偏向吗？先告诉我，你是哪天出生的？' }
   };
+  /* 处境问题（称呼前一问）：按服务分组，选项点选、可选「先不说」跳过，无自由输入、无健康选项。
+     答案只放表单变量（页面内存），经 ai-reading.js 的 notes 通道发给 AI；合盘不走单人表单，不出现此问。
+     首页直接排盘与八字/运势/平衡用「挂心的事」组。 */
+  const SITUATION = {
+    heart:   { services: ['heart', 'timing'], line: '再多问一句喔，你现在感情上是什么状态呀？说不说都没关系，知道了我能看得更贴你一点。', voice: '/assets/voice/q-situation-heart.mp3', options: ['单身', '暧昧中', '恋爱中', '已婚', '刚分开不久', '先不说'] },
+    work:    { services: ['career', 'path', 'wealth'], line: '再多问一句喔，你现在工作上是什么状态呀？不用细说，选个大概的就行。', voice: '/assets/voice/q-situation-work.mp3', options: ['上班中', '创业做生意', '自由职业', '待业或转行中', '还在读书', '先不说'] },
+    concern: { services: [], line: '最后聊一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。', voice: '/assets/voice/q-situation-concern.mp3', options: ['事业', '感情', '家人', '钱', '还没想清楚', '先不说'] }
+  };
+  const situationOf = key => Object.keys(SITUATION).find(g => SITUATION[g].services.includes(key)) || 'concern';
   let voiceBase = null;
   const applyVoice = key => {
     const introLines = [...document.querySelectorAll('#vn-intro .vn-intro-line')];
     const says = [...document.querySelectorAll('#birth-form .vn-say')];
     const titleEl = document.getElementById('birth-title');
     if (!introLines.length || !says.length) return;
-    // 第一次调用时记下原来的台词（此时对话还没打开过，文字没被改动）
+    // 第一次调用时记下原来的台词与各自绑定的录音（此时对话还没打开过，文字没被改动）
     if (!voiceBase) voiceBase = {
-      intro: introLines.map(l => l.dataset.full || l.textContent.trim()),
-      say: says.map(l => l.dataset.full || l.textContent.trim()),
+      intro: Object.fromEntries(introLines.map(l => [l.dataset.intro, { text: l.dataset.full || l.textContent.trim(), voice: l.dataset.voice || '' }])),
+      say: Object.fromEntries(says.map(l => [l.dataset.voiceKey, { text: l.dataset.full || l.textContent.trim(), voice: l.dataset.voice || '' }])),
       title: titleEl ? titleEl.textContent : ''
     };
     const v = VOICE[key];
-    // 录音跟着台词走：服务专属台词用 svc-<服务>-… 的录音，其余用通用录音
-    introLines.forEach((l, i) => { const mine = v && v.intro[i]; const t = mine || voiceBase.intro[i]; l.dataset.full = t; l.textContent = t; l.dataset.voice = '/assets/voice/' + (mine ? 'svc-' + key + '-intro-' + i : 'intro-' + i) + '.mp3'; });
-    says.forEach((l, i) => { const mine = i === 0 && v; const t = mine ? v.ask : voiceBase.say[i]; l.dataset.full = t; l.dataset.voice = '/assets/voice/' + (mine ? 'svc-' + key + '-ask' : 'q-' + i) + '.mp3'; if (l.classList.contains('is-done') || !l.textContent) l.textContent = t; });
+    // 录音显式绑定每句台词（data-voice-key / data-intro），不按序号配，插入新问题不会错位；
+    // 服务专属台词换 svc-<服务>-… 录音，其余恢复各自原绑定的录音
+    introLines.forEach(l => { const base = voiceBase.intro[l.dataset.intro]; const mine = v && v.intro[l.dataset.intro]; const t = mine || base.text; l.dataset.full = t; l.textContent = t; if (mine) { l.dataset.voice = '/assets/voice/svc-' + key + '-intro-' + l.dataset.intro + '.mp3'; l.removeAttribute('data-no-voice'); } else if (base.voice) { l.dataset.voice = base.voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); } });
+    const sit = SITUATION[situationOf(key)];
+    says.forEach(l => {
+      const k = l.dataset.voiceKey, base = voiceBase.say[k];
+      let t = base.text, voice = base.voice;
+      if (k === 'ask' && v) { t = v.ask; voice = '/assets/voice/svc-' + key + '-ask.mp3'; }
+      if (k === 'situation') { t = sit.line; voice = sit.voice; }
+      l.dataset.full = t;
+      if (voice) { l.dataset.voice = voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); }
+      if (l.classList.contains('is-done') || !l.textContent) l.textContent = t;
+      if (k === 'situation') {
+        const step = l.closest('.dialog-step'), sel = step && step.querySelector('select[name="situation"]');
+        if (sel) {
+          sel.innerHTML = '';
+          sit.options.forEach(o => { const opt = document.createElement('option'); opt.textContent = o; if (o === '先不说') opt.selected = true; sel.appendChild(opt); });
+          sel.value = '先不说';   // 默认跳过：直接点继续也不会误选第一项；重置表单也回到「先不说」
+          step.querySelectorAll('.is-picked').forEach(c => c.classList.remove('is-picked'));
+          if (window.VN && window.VN.buildChips) window.VN.buildChips(step);
+        }
+      }
+    });
     if (titleEl) titleEl.textContent = v ? '开始' + v.title : voiceBase.title;
   };
   // 在页面自己的"打开出生资料"之前换台词：服务页里的按钮用该服务，其余入口用通用台词

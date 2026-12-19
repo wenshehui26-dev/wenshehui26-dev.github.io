@@ -1,7 +1,8 @@
 /* 八字命盘解读（AI）。排盘成功后，接入老版 /bazi/v2/ 的同一套解读流程：
    /use-bazi 扣一次免费额度并拿一次性通行证 → /v1/messages 让 Claude 生成 → 失败时 /refund-grant 退回额度。
    后端、额度、提示词都沿用老版；新老两边共用浏览器里的 yzg_uid / yzg_utk，是同一个账号。
-   发给 AI 的只有排盘结果字段（四柱、十神、藏干、长生、纳音、空亡、大运），不含姓名。
+   发给 AI 的是排盘结果字段（四柱、十神、藏干、长生、纳音、空亡、大运，不含姓名），
+   加上用户选的处境选项（感情/工作状态、最近挂心的事，可跳过；只放页面内存，不写本地存储）。
    付费：基础解读用完后 ¥9.9 一次；完整深批 ¥19.9（积分），弹窗付款沿用老版 /create-order、/order-status 和同一批收款码，结果存在本机浏览器。
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
@@ -9,7 +10,7 @@
   const QR_BASE = '/assets/';   // 收款码图片已迁入本站仓库 assets/（qr_990.png / qr_1990.png），不再依赖老版 bazi 仓库
   const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png' };
   const HOURS = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
-  const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。';
+  const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。可以谈性格倾向、行为模式和阶段节奏；不断言用户过往的具体经历，不编造具体事件，不预测疾病、死亡、灾难，不给医疗、投资、法律方面的具体建议。涉及年份和月份时只说阶段特征，不下确定性结论。';
   const FOCUS = '综合（综合四柱、五行、事业、财运、感情与大运，给出完整解读。）';
 
   /* 其他单人服务：各自的解读重点和栏目。提示词里的输出格式由 fields 生成；额度和后端与八字相同（合计免费 1 次）。 */
@@ -31,6 +32,14 @@
   };
   const ganzhi = y => { const S = '甲乙丙丁戊己庚辛壬癸', B = '子丑寅卯辰巳午未申酉戌亥'; const n = ((y - 4) % 60 + 60) % 60; return S[n % 10] + B[n % 12]; };
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  /* 处境选项注入模板（带约束句）；选「先不说」或没选则不注入 */
+  const situationNote = ctx => {
+    const a = ctx && ctx.situation;
+    if (!a || a === '先不说') return '';
+    if (ctx.situationGroup === 'heart') return '用户自述感情状态：' + a + '。结合此状态谈相处模式，不要断言对方的具体行为或想法。';
+    if (ctx.situationGroup === 'work') return '用户自述工作状态：' + a + '。结合此状态谈节奏与方向，不要断言具体求职结果或时间。';
+    return '用户最近最挂心：' + a + '。解读可适当呼应此主题，不要断言具体事件。';
+  };
 
   /* ---------- 账号：和老版同一份 localStorage ---------- */
   const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
@@ -97,13 +106,14 @@
     const notes = [];
     if (ctx.hourUnknown) notes.push('出生时辰不详，时柱没有数据，请不要依据时柱下结论，也不要编造时柱信息。');
     if (!ctx.hasGender) notes.push(svc ? '性别未提供，没有大运数据：涉及大运、流年节点的内容只写「提供性别后可推算」，不要编造年份。' : '性别未提供，没有大运数据：dayun_hint 只写一句"提供性别后可推算大运"，不要编造大运年份。');
+    const sitNote = situationNote(ctx); if (sitNote) notes.push(sitNote);
     let user;
     if (!svc) {
       user = '请根据以下八字排盘数据进行深度解读。\n解读重点：' + FOCUS + yearLine + readMe + '\n\n【排盘数据】\n' + JSON.stringify(pack(pd, ctx), null, 2)
         + (notes.length ? '\n\n【补充说明】' + notes.join('') : '')
-        + '\n\n【输出格式】直接输出JSON，不要markdown代码块，字符串内部不要出现英文双引号（强调请用「」）：{"mingge":"命格类型6-10字","mingge_desc":"命格总述80字内","rizhu_analysis":"日主深度解读100字内，必须说出表面与内心矛盾","wuxing_balance":"五行强弱60字内","career":"事业方80字内，给出2-3个具体方向","wealth":"财运分析60字内","relationship":"感情婚姻60字内","dayun_hint":"大运提示60字内，提及具体时间节点","locked_preview":"隐藏内容预览60字内，神秘且有吸引力，暗示关键转折年份或今年特殊信号","advice":"大师寄语20字内"}';
+        + '\n\n【输出格式】直接输出JSON，不要markdown代码块，字符串内部不要出现英文双引号（强调请用「」）：{"mingge":"命格类型6-10字","mingge_desc":"命格总述80字内","rizhu_analysis":"日主深度解读100字内，必须说出表面与内心矛盾","wuxing_balance":"五行强弱60字内","career":"事业方80字内，给出2-3个具体方向","wealth":"财运分析60字内","relationship":"感情婚姻60字内","dayun_hint":"大运提示60字内，谈当前大运阶段的特征与节奏，只说阶段特征，不点具体年份","locked_preview":"隐藏内容预览60字内，神秘且有吸引力，暗示人生阶段的转折特征或今年的阶段信号（只说阶段特征，不点具体年份）","advice":"大师寄语20字内"}';
     } else {
-      const shape = ['"title":"一句话概括6-12字"', '"summary":"总述80字内"'].concat(svc.fields.map(f => '"' + f[0] + '":"' + f[3] + '"'), ['"locked_preview":"隐藏内容预览60字内，神秘且有吸引力，暗示关键转折年份或特殊信号"', '"advice":"大师寄语20字内"']).join(',');
+      const shape = ['"title":"一句话概括6-12字"', '"summary":"总述80字内"'].concat(svc.fields.map(f => '"' + f[0] + '":"' + f[3] + '"'), ['"locked_preview":"隐藏内容预览60字内，神秘且有吸引力，暗示人生阶段的转折特征或特殊信号（只说阶段特征，不点具体年份）"', '"advice":"大师寄语20字内"']).join(',');
       user = '请根据以下八字排盘数据，围绕「' + svc.name + '」做解读。\n解读重点：' + svc.focus + '。不做绝对断言，不编造具体事件，不给医疗、投资、法律方面的具体建议。各栏目直接写内容，不要重复栏目名称。' + yearLine + readMe
         + '\n\n【排盘数据】\n' + JSON.stringify(pack(pd, ctx), null, 2)
         + (notes.length ? '\n\n【补充说明】' + notes.join('') : '')
@@ -245,7 +255,9 @@
 
   /* ---------- 完整深批：用积分换一次性通行证 → 生成 → 保存在本机 ---------- */
   const DEEP_SECS = [['core_secret', '命局核心秘密', '✦'], ['personality_deep', '性格深度剖析', '◈'], ['career_detail', '事业详批', '◆'], ['wealth_detail', '财运详批', '◇'], ['love_detail', '感情详批', '♡'], ['year_forecast', '今年运势', '◎'], ['turning_points', '命中转折点', '▷'], ['action_advice', '行动建议', '★']];
-  const deepKey = (pd, ctx) => 'yzg_deep:' + [((pd.bazi_info || {}).bazi || []).join(''), ctx.gender || '', ctx.hourUnknown ? 'h0' : 'h1'].join('|');
+  // 缓存键含处境答案的哈希（换答案不命中旧缓存），但不把答案原文写进 localStorage
+  const sitHash = ctx => { const t = (ctx.situationGroup || '') + ':' + (!ctx.situation || ctx.situation === '先不说' ? '' : ctx.situation); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return 's' + h.toString(36); };
+  const deepKey = (pd, ctx) => 'yzg_deep:' + [((pd.bazi_info || {}).bazi || []).join(''), ctx.gender || '', ctx.hourUnknown ? 'h0' : 'h1', sitHash(ctx)].join('|');
   const loadDeep = k => { try { const v = JSON.parse(lsGet(k) || 'null'); return v && (v.d || v.raw) ? v : null; } catch (_) { return null; } };
   const saveDeep = (k, v) => lsSet(k, JSON.stringify(v));
   function renderDeep(out, v) {
@@ -282,12 +294,13 @@
     const notes = [];
     if (ctx.hourUnknown) notes.push('出生时辰不详，时柱没有数据，请不要依据时柱下结论，也不要编造时柱信息。');
     if (!ctx.hasGender) notes.push('性别未提供，没有大运数据：涉及大运、流年的内容只写「提供性别后可推算」，不要编造年份。');
+    const sitNote = situationNote(ctx); if (sitNote) notes.push(sitNote);
     const user = '请对以下八字进行【完整深度批命】，远比基础解读更深入详尽。'
       + '\n当前年份：' + y + '年（' + ganzhi(y) + '年）；明年：' + (y + 1) + '年（' + ganzhi(y + 1) + '年）。'
       + '\n数据说明：四柱按年柱、月柱、日柱、时柱标注；日主是日柱的天干，月令是月柱的地支，请据此判断，不要把日柱、时柱的地支当成月令。'
       + '\n\n【排盘数据】\n' + JSON.stringify(data, null, 2)
       + (notes.length ? '\n\n【补充说明】' + notes.join('') : '')
-      + '\n\n【深批要求】请输出JSON格式，字符串内部不要出现英文双引号（强调请用「」），字段如下：\n{"title":"深批标题","core_secret":"命局核心秘密200字内","personality_deep":"性格深度剖析150字内，区分表面与内在","career_detail":"事业详批150字内","wealth_detail":"财运详批150字内","love_detail":"感情详批150字内","year_forecast":"今年运势150字内，结合大运流年说出具体月份","turning_points":"命中转折点100字内，列出2-3个关键年份及变化","action_advice":"行动建议100字内，给出3条趋吉避凶建议"}\n\n直接输出JSON，不要markdown代码块。';
+      + '\n\n【深批要求】请输出JSON格式，字符串内部不要出现英文双引号（强调请用「」），字段如下：\n{"title":"深批标题","core_secret":"命局核心秘密200字内","personality_deep":"性格深度剖析150字内，区分表面与内在","career_detail":"事业详批150字内","wealth_detail":"财运详批150字内","love_detail":"感情详批150字内","year_forecast":"今年运势150字内，结合大运流年谈今年的阶段节奏与特征，不点具体月份、不下确定性结论","turning_points":"人生转折阶段100字内，谈2-3个阶段的特征与变化方向，只说阶段特征，不列具体年份","action_advice":"行动建议100字内，给出3条趋吉避凶建议"}\n\n直接输出JSON，不要markdown代码块。';
     const r = await fetch(API + '/v1/messages', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'x-grant': grant || '' },
@@ -350,7 +363,11 @@
   const ctxNow = () => {
     const v = (form.elements.birthTime && form.elements.birthTime.value) || '';
     const g = (form.elements.gender && form.elements.gender.value) || '';
-    return { hourUnknown: !HOURS.includes(String(v).slice(0, 2)), hasGender: g === '男性' || g === '女性', gender: g };
+    // 处境答案只读表单变量（页面内存），不写 localStorage/sessionStorage；分组与 service-frame.js 的 SITUATION 一致
+    const svcKey = document.body.dataset.service || '';
+    const situationGroup = ['heart', 'timing'].includes(svcKey) ? 'heart' : ['career', 'path', 'wealth'].includes(svcKey) ? 'work' : 'concern';
+    const situation = (form.elements.situation && form.elements.situation.value) || '';
+    return { hourUnknown: !HOURS.includes(String(v).slice(0, 2)), hasGender: g === '男性' || g === '女性', gender: g, situation, situationGroup };
   };
 
   async function run(card, chartP, ctx, mySeq) {

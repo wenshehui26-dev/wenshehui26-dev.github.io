@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="./assets/site.css?v=s3">
   <link rel="stylesheet" href="./assets/extra.css?v=m5">
   <link rel="stylesheet" href="./assets/vn-enhance.css?v=m5">
-  <link rel="stylesheet" href="./assets/vn-clips.css?v=m4">
+  <!-- vn-clips.css 随旧循环视频一并退役 -->
   <link rel="stylesheet" href="./assets/vn-match.css?v=m4">
   <link rel="stylesheet" href="./assets/home-frame.css?v=h2">
   <link rel="stylesheet" href="./assets/service-frame.css?v=s1">
@@ -32,11 +32,12 @@
   <script src="./assets/site.js?v=c9" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
-  <script src="./assets/service-frame.js?v=s7" defer></script>
+  <script src="./assets/service-frame.js?v=s8" defer></script>
   <script src="./assets/result-modules.js?v=r5" defer></script>
-<script src="./assets/ai-reading.js?v=a5" defer></script>
-  <script src="./assets/vn-enhance.js?v=m5" defer></script>
-  <script src="./assets/vn-clips.js?v=m4" defer></script>
+<script src="./assets/ai-reading.js?v=a7" defer></script>
+  <script src="./assets/vn-enhance.js?v=m7" defer></script>
+  <!-- vn-clips.js 旧循环视频已退役（旧形象与配音口型不同步），改用新形象静态图+口型帧（vn-enhance.js lip）；文件保留备查 -->
+  <!-- <script src="./assets/vn-clips.js?v=m4" defer></script> -->
   <script src="./assets/vn-match.js?v=m10" defer></script>
   <script src="./assets/home-frame.js?v=h4" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
@@ -91,7 +92,7 @@
           <details><summary>八字分析需要准备哪些资料？<span>＋</span></summary><p>准备出生年月日、出生时间与性别即可。若不确定出生时辰，可选择「不确定」，时柱会显示待补，其余三柱照常排出。</p></details>
           <details><summary>免费分析会包含哪些内容？<span>＋</span></summary><p>可先了解四柱、日主、十神、藏干、纳音、神煞与大运的基本排列。各单人服务（合盘除外）另有 AI 文字解读，所有服务合计每位用户免费 1 次，用完后再看一次 ¥9.9；完整深批为一次性付费 ¥19.9。</p></details>
           <details><summary>命盘结果可以作为重大决定依据吗？<span>＋</span></summary><p>命理解读仅供自我探索与娱乐参考，请勿取代专业医疗、法律、财务意见或个人判断。</p></details>
-          <details><summary>我的出生资料会被保存吗？<span>＋</span></summary><p>出生资料会发送至易知阁自己的排盘接口计算，接口只做计算、不存入数据库。使用八字、事业、运势、感情等单人解读服务时（合盘除外），排盘结果（四柱、十神、大运等，不含姓名）还会经易知阁服务器转发给 AI 服务商，用来生成文字解读。为了记录免费次数和积分，浏览器里会保存一个匿名的用户编号；付费深批的结果也只保存在你的浏览器里。这些都不含姓名和联系方式。</p></details>
+          <details><summary>我的出生资料会被保存吗？<span>＋</span></summary><p>出生资料会发送至易知阁自己的排盘接口计算，接口只做计算、不存入数据库。使用八字、事业、运势、感情等单人解读服务时（合盘除外），排盘结果（四柱、十神、大运等，不含姓名）和你选的处境选项（感情/工作状态、最近挂心的事，可选「先不说」跳过）还会经易知阁服务器转发给 AI 服务商，用来生成文字解读；处境选项仅本次使用、不保存到服务器，刷新即清除。为了记录免费次数和积分，浏览器里会保存一个匿名的用户编号；付费深批的结果也只保存在你的浏览器里。这些都不含姓名和联系方式。</p></details>
         </div>
       </section>
     </main>
@@ -126,7 +127,7 @@
     <div class="vn-stage">
       <div class="dialog-rain"></div>
       <div class="dialog-lantern"></div>
-      <img class="vn-host" id="vn-host-img" src="/assets/cards/hero-bazi.jpg" data-pose-a="/assets/cards/hero-bazi.jpg" data-pose-b="/assets/cards/hero-balance.jpg" alt="" loading="lazy">
+      <img class="vn-host" id="vn-host-img" src="/assets/cards/host-welcome.jpg" data-pose-a="/assets/cards/host-welcome.jpg" data-pose-b="/assets/cards/host-reading.jpg" alt="" loading="lazy">
     </div>
     <section class="vn-textbox" role="dialog" aria-modal="true" aria-labelledby="birth-title">
       <h2 id="birth-title" class="sr-only">开始免费八字分析</h2>
@@ -138,30 +139,35 @@
         <div class="vn-intro-line" data-intro="4" hidden data-voice="/assets/voice/intro-4.mp3">来，我们一起看看你的命盘吧。</div>
         <button class="vn-next vn-intro-next" type="button" data-intro-next aria-label="继续">→</button>
       </div>
-      <div class="vn-progress" id="vn-progress" aria-hidden="true" hidden><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i></div>
+      <div class="vn-progress" id="vn-progress" aria-hidden="true" hidden><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i></div>
       <form id="birth-form" class="guided-form" autocomplete="off" hidden>
         <div class="dialog-step" data-step="0">
-          <p class="dialog-say vn-say" data-voice="/assets/voice/q-0.mp3">你身上的气场跟一般人不太一样……要不要让我看看，你的命盘里藏着什么？</p>
+          <p class="dialog-say vn-say" data-voice-key="ask" data-voice="/assets/voice/q-0.mp3">你身上的气场跟一般人不太一样……要不要让我看看，你的命盘里藏着什么？</p>
           <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2026-12-31"></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="1" hidden>
-          <p class="dialog-say vn-say" data-voice="/assets/voice/q-1.mp3">好，记下了。那——你出生的时辰，还记得吗？</p>
+          <p class="dialog-say vn-say" data-voice-key="time" data-voice="/assets/voice/q-1.mp3">好，记下了。那——你出生的时辰，还记得吗？</p>
           <div class="vn-input"><select name="birthTime"><option value="unknown">不确定／不知道</option><option>子时（23:00–00:59）</option><option>丑时（01:00–02:59）</option><option>寅时（03:00–04:59）</option><option>卯时（05:00–06:59）</option><option>辰时（07:00–08:59）</option><option>巳时（09:00–10:59）</option><option>午时（11:00–12:59）</option><option>未时（13:00–14:59）</option><option>申时（15:00–16:59）</option><option>酉时（17:00–18:59）</option><option>戌时（19:00–20:59）</option><option>亥时（21:00–22:59）</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="2" hidden>
-          <p class="dialog-say vn-say" data-voice="/assets/voice/q-2.mp3">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
+          <p class="dialog-say vn-say" data-voice-key="gender" data-voice="/assets/voice/q-2.mp3">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
           <div class="vn-input"><select name="gender"><option>不指定</option><option>女性</option><option>男性</option><option>其他</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="3" hidden>
-          <p class="dialog-say vn-say" data-voice="/assets/voice/q-3.mp3">最后一步了。我该怎么称呼你？</p>
+          <p class="dialog-say vn-say" data-voice-key="situation" data-voice="/assets/voice/q-situation-concern.mp3">最后聊一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。</p>
+          <div class="vn-input"><select name="situation" aria-label="处境选项（可跳过）"><option>事业</option><option>感情</option><option>家人</option><option>钱</option><option>还没想清楚</option><option selected>先不说</option></select></div>
+          <button type="button" class="vn-next" data-next aria-label="继续">→</button>
+        </div>
+        <div class="dialog-step" data-step="4" hidden>
+          <p class="dialog-say vn-say" data-voice-key="name" data-voice="/assets/voice/q-3.mp3">最后一步了。我该怎么称呼你？</p>
           <div class="vn-input"><input name="displayName" type="text" autocomplete="off" placeholder="如何称呼你？" maxlength="20"></div>
           <button class="vn-next" type="submit" aria-label="查看我的命盘">→</button>
         </div>
       </form>
-      <p class="privacy-hint">出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读服务会另把排盘结果（不含姓名）发送给 AI 服务生成文字，合盘除外。</p>
+      <p class="privacy-hint">出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项仅本次使用、不保存到服务器，刷新即清除。合盘除外。</p>
       <div class="chart-result" id="chart-result" hidden aria-live="polite"></div>
     </section>
   </div>
