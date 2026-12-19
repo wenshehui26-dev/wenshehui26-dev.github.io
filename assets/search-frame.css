@@ -14,7 +14,7 @@ body.sf-open { overflow: hidden; }
 .sf-bar { display: flex; align-items: center; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 14px 10px; }
 .sf-input {
   flex: 1; min-width: 0; height: 44px; padding: 0 16px; border: 1px solid #ffffff2e; border-radius: 999px;
-  background: #ffffff0d; color: var(--paper, #fafafa); font: 15px/1 sans-serif; outline: none; -webkit-appearance: none; appearance: none;
+  background: #ffffff0d; color: var(--paper, #fafafa); font: 16px/1 sans-serif; outline: none; -webkit-appearance: none; appearance: none;
 }
 .sf-input:focus { border-color: var(--gold, #ffd230); box-shadow: 0 0 0 3px #ffd2301f; }
 .sf-input::placeholder { color: #ffffff73; }

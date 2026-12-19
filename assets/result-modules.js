@@ -1,4 +1,4 @@
-/* 各服务专项结果。全部由排盘接口返回的字段按固定规则推出：不调用 AI、不联网查别的、免费。
+/* 各服务专项结果（规则专项区块，与 ai-reading.js 的 AI 解读是两个区块）。由排盘接口返回的字段按规则推出，不联网查别的、免费。
    做法：给 fetch 套一层，记下排盘接口的返回；排盘结果出现后，按用户当前所在的服务页，在结果下面追加专项区块。
    每个专项都写明"依据"。措辞均为传统命理的通行说法，仅供自我探索参考。 */
 (() => {
@@ -99,9 +99,9 @@
   const NO_DAYUN = ['大运', '没有选择性别，大运无法排出。返回修改性别再试一次，就能看到这一项。'];
   const dayunLine = p => {
     if (!p.dayun) return NO_DAYUN;
-    if (p.cur < 0) return ['当前十年', `还没到起运年（${p.dayun[0].year} 年），目前是起运前的阶段。`];
+    if (p.cur < 0) return ['当前阶段', '尚未起运，目前是起运前的阶段。'];
     const c = p.dayun[p.cur];
-    return ['当前十年', `${c.year} 年起「${c.gz}」，天干对你是「${c.god}」：${GOD_PHASE[c.god]}`];
+    return ['当前大运', `当前大运「${c.gz}」，天干对你是「${c.god}」：${GOD_PHASE[c.god]}`];
   };
 
   /* ---------- 8 个专项 ---------- */
@@ -123,13 +123,13 @@
     } },
     year: { name: '今年运势指引', basis: '流年天干对日主的十神，流年地支与日支、生肖的合冲害', build(p) {
       const ys = [p.ctx.nowYear]; if (p.ctx.nowMonth >= 10) ys.push(p.ctx.nowYear + 1);
-      const blocks = ys.map(y => {
+      const blocks = ys.map((y, yi) => {
         const gz = ganzhi(y), god = godOf(p.day, gz[0]), rd = rel(gz[1], p.dayBr), rz = rel(gz[1], p.yearBr);
         const rows = [['天干', `${gz[0]}，对你是「${god}」：${GOD_PHASE[god]}`]];
         if (rd) rows.push(['日支', `流年地支"${gz[1]}"${REL_DAY[rd]}`]);
         if (rz) rows.push(['生肖', `流年地支"${gz[1]}"${REL_ZOD(rz, zodiac(p.yearBr))}`]);
         if (!rd && !rz) rows.push(['合冲害', `流年地支"${gz[1]}"与你的日支、生肖都没有明显的合、冲、害，整体偏平稳。`]);
-        return { h: `${y} 年 ${gz}`, rows };
+        return { h: `${yi === 0 ? '今年' : '明年'}流年 ${gz}`, rows };
       });
       blocks.push({ rows: [dayunLine(p)] });
       return blocks;
@@ -155,17 +155,17 @@
     timing: { name: '缘分时机', basis: '桃花位、流年地支与日支的合、下一步大运', build(p) {
       const th = new Set([taohua(p.dayBr), taohua(p.yearBr)].filter(Boolean));
       const ys = [p.ctx.nowYear]; if (p.ctx.nowMonth >= 10) ys.push(p.ctx.nowYear + 1);
-      const blocks = ys.map(y => {
+      const blocks = ys.map((y, yi) => {
         const gz = ganzhi(y), b = gz[1], hits = [];
-        if (th.has(b)) hits.push(`流年地支"${b}"正是你的桃花位，传统上对应人际和缘分更活跃。`);
-        if (rel(b, p.dayBr) === '合') hits.push(`流年地支"${b}"与你的日支相合，亲近与相遇的机会更容易出现。`);
-        if (rel(b, p.dayBr) === '冲') hits.push(`流年地支"${b}"与你的日支相冲，关系里的变化会比较明显，多沟通。`);
-        return { h: `${y} 年 ${gz}`, rows: [['缘分信号', hits.length ? hits.join('') : '没有明显的桃花或合冲信号，缘分顺其自然。']] };
+        if (th.has(b)) hits.push(`流年地支"${b}"正是你的桃花位，传统上对应人际和缘分更活跃的阶段。`);
+        if (rel(b, p.dayBr) === '合') hits.push(`流年地支"${b}"与你的日支相合，传统上视为亲近与相遇更容易发生的阶段。`);
+        if (rel(b, p.dayBr) === '冲') hits.push(`流年地支"${b}"与你的日支相冲，传统上视为关系变化较明显的阶段，多沟通。`);
+        return { h: `${yi === 0 ? '今年' : '明年'}流年 ${gz}`, rows: [['缘分信号', hits.length ? hits.join('') : '没有明显的桃花或合冲信号，缘分顺其自然。']] };
       });
       const last = [];
       if (p.dayun) {
         const nxt = p.dayun.find(r => r.year > p.ctx.nowYear);
-        last.push(nxt ? ['下一步大运', `${nxt.year} 年（约 ${nxt.age} 岁）进入「${nxt.gz}」，天干对你是「${nxt.god}」：${GOD_PHASE[nxt.god]}`] : ['下一步大运', '八步大运已经走完，没有更后面的了。']);
+        last.push(nxt ? ['下一阶段大运', `约 ${nxt.age} 岁起进入「${nxt.gz}」大运，天干对你是「${nxt.god}」：${GOD_PHASE[nxt.god]}`] : ['下一阶段大运', '八步大运已经走完，没有更后面的了。']);
       } else last.push(NO_DAYUN);
       blocks.push({ rows: last });
       return blocks;
@@ -178,13 +178,13 @@
       if (c['财'] === 0 && c['食伤'] > 0) rows.push(['出路', '没有财星但有食伤：先把技能和作品做出来，再谈变现。']);
       if (p.dayun) {
         const w = p.dayun.filter(r => GOD_GROUP[r.god] === '财');
-        rows.push(['大运里的财星', w.length ? w.map(r => `${r.year} 年起「${r.gz}」（${r.god}）`).join('；') + '。这些十年更容易与财有关。' : '八步大运的天干里没有财星。']);
+        rows.push(['大运里的财星', w.length ? w.map(r => `约 ${r.age} 岁起的「${r.gz}」大运（${r.god}）`).join('；') + '。这些大运阶段传统上更容易与财有关。' : '八步大运的天干里没有财星。']);
       } else rows.push(NO_DAYUN);
       return [{ rows, html: bars(c, GROUPS) }];
     } },
-    path: { name: '职涯命盘', basis: '八步大运天干对日主的十神（按年份计）', build(p) {
+    path: { name: '职涯命盘', basis: '八步大运天干对日主的十神（按大运阶段计）', build(p) {
       if (!p.dayun) return [{ rows: [NO_DAYUN] }];
-      const tl = '<ol class="sr-tl">' + p.dayun.map((r, i) => `<li${i === p.cur ? ' class="is-now"' : ''}><b>${r.year} 年起 · ${r.age} 岁</b><span>${esc(r.gz)}　${esc(r.god)}</span><em>${esc(GOD_PHASE[r.god])}</em></li>`).join('') + '</ol>';
+      const tl = '<ol class="sr-tl">' + p.dayun.map((r, i) => `<li${i === p.cur ? ' class="is-now"' : ''}><b>${r.age} 岁起${i === p.cur ? ' · 当前阶段' : ''}</b><span>${esc(r.gz)}　${esc(r.god)}</span><em>${esc(GOD_PHASE[r.god])}</em></li>`).join('') + '</ol>';
       return [{ rows: [dayunLine(p)], html: tl }];
     } },
     balance: { name: '平衡与成长', basis: '天干与地支本气的五行个数', build(p) {
@@ -203,7 +203,7 @@
     const blocks = m.build(parse(data, ctx));
     return `<section class="svc-result" data-svc="${esc(key)}"><span class="eyebrow">专项 · ${esc(m.name)}</span>`
       + blocks.map(renderBlock).join('')
-      + `<small class="sr-basis">依据：${esc(m.basis)}。本区块由固定规则从你的命盘字段推出，不含 AI 生成内容，仅供自我探索参考。</small></section>`;
+      + `<small class="sr-basis">依据：${esc(m.basis)}。仅供自我探索参考。</small></section>`;
   }
 
   /* ---------- 接入：记下排盘接口的返回，结果出现后追加专项 ---------- */

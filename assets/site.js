@@ -42,8 +42,15 @@ const reviewData = [
 const reviewList = document.getElementById('review-list');
 if (reviewList) reviewList.innerHTML = reviewData.map(([avatar, text, byline]) => `<article class="review-card"><div class="review-meta"><span class="review-avatar">${avatar}</span><span class="stars" aria-label="五星评价">★★★★★</span><small>读者分享</small></div><p>${text}</p><div class="review-source"><span class="mini-orbit">✦</span><span><b>易知阁体验</b><small>${byline}</small></span><span class="review-next">›</span></div></article>`).join('');
 
+/* 存储被禁（隐私模式 / SecurityError）时不崩：所有 storage 读写都走 safe 包装 */
+const safeStore = {
+  get(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } },
+  set(area, key, value) { try { window[area].setItem(key, value); } catch (e) { /* 忽略 */ } }
+};
+window.SafeStore = safeStore;
+
 const promoOverlay = document.getElementById('promo-overlay');
-if (promoOverlay && sessionStorage.getItem('promo-dismissed')) {
+if (promoOverlay && safeStore.get('sessionStorage', 'promo-dismissed')) {
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
@@ -57,23 +64,77 @@ function showToast(message) {
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => toast.classList.remove('visible'), 2600);
 }
-function openBirth() {
-  if (!birthOverlay) return;
+/* 弹窗入 history：手机返回键先关弹窗，不抽走服务页。
+   打开时 push {svc, birth:true}（保留 #s-xxx）；返回到 {svc} 时只关弹窗、服务页保留。
+   点 × / Esc 关闭时走 history.back() 与返回键同一路径，避免栈里留幽灵条目。 */
+let dialogPushed = false;
+let goingHome = false;
+let lastFocus = null;
+const birthIsOpen = () => !!(birthOverlay && birthOverlay.classList.contains('open'));
+function doOpenBirth() {
+  lastFocus = document.activeElement;
   birthOverlay.classList.add('open');
   birthOverlay.setAttribute('aria-hidden', 'false');
   document.body.classList.add('dialog-open');
-  birthOverlay.querySelector('input')?.focus();
+  // 不聚焦隐藏的日期框/下拉（部分安卓会弹原生选择器）；焦点落在台词框本身
+  const box = birthOverlay.querySelector('.vn-textbox');
+  if (box) { box.tabIndex = -1; box.focus({ preventScroll: true }); }
 }
-function closeBirth() {
+function doCloseBirth() {
   birthOverlay?.classList.remove('open');
   birthOverlay?.setAttribute('aria-hidden', 'true');
   document.body.classList.remove('dialog-open');
+  if (lastFocus && lastFocus.isConnected && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+  lastFocus = null;
 }
+function openBirth(opts) {
+  if (!birthOverlay || birthIsOpen()) return;
+  doOpenBirth();
+  if (!(opts && opts.fromPop) && !(history.state && history.state.birth)) {
+    const svc = document.body.dataset.service || undefined;
+    history.pushState({ svc, birth: true }, '', location.hash || (location.pathname + location.search));
+    dialogPushed = true;
+  }
+}
+function closeBirth(opts) {
+  if (!birthIsOpen()) return;
+  if (!(opts && opts.fromPop) && dialogPushed && history.state && history.state.birth) {
+    history.back(); // popstate 里真正关闭
+    return;
+  }
+  dialogPushed = false;
+  doCloseBirth();
+}
+function goHome() {
+  // 合盘「返回首页」名实相符：关弹窗 + 关服务页 + 退回首页 history 条目
+  const svcDepth = (window.ServiceFrame && window.ServiceFrame.historyDepth) ? window.ServiceFrame.historyDepth() : 0;
+  const depth = (dialogPushed ? 1 : 0) + svcDepth;
+  goingHome = true;
+  dialogPushed = false;
+  doCloseBirth();
+  if (window.ServiceFrame && window.ServiceFrame.hidePage) window.ServiceFrame.hidePage();
+  if (depth > 0) history.go(-depth);
+  else history.replaceState(null, '', location.pathname + location.search);
+  window.scrollTo(0, 0);
+  // goingHome 保持到 popstate 被消费（直达 #s-xxx 时退回的条目带 svc，不能让服务页复活）
+  setTimeout(() => { goingHome = false; }, 800);
+}
+addEventListener('popstate', e => {
+  const st = e.state || {};
+  if (goingHome) { dialogPushed = false; if (birthIsOpen()) doCloseBirth(); return; }
+  if (birthIsOpen() && !st.birth) { dialogPushed = false; doCloseBirth(); }
+  else if (!birthIsOpen() && st.birth) openBirth({ fromPop: true });
+});
+window.BirthDialog = {
+  open: openBirth, close: closeBirth, goHome,
+  isOpen: birthIsOpen, goingHome: () => goingHome, clearGoingHome: () => { goingHome = false; },
+  pushed: () => dialogPushed
+};
 document.addEventListener('click', event => {
   if (event.target.closest('[data-dismiss-promo]') || event.target === promoOverlay) {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    sessionStorage.setItem('promo-dismissed', 'true');
+    safeStore.set('sessionStorage', 'promo-dismissed', 'true');
   }
   const trigger = event.target.closest('[data-open-birth]');
   if (trigger) openBirth();
@@ -88,7 +149,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    sessionStorage.setItem('promo-dismissed', 'true');
+    safeStore.set('sessionStorage', 'promo-dismissed', 'true');
     closeBirth();
   }
 });
@@ -97,33 +158,66 @@ const birthForm = document.getElementById('birth-form');
 const BAZI_API = 'https://api.yizhige.top/yuanfenju';
 const HOUR_OF = { '子时': 0, '丑时': 1, '寅时': 3, '卯时': 5, '辰时': 7, '巳时': 9, '午时': 11, '未时': 13, '申时': 15, '酉时': 17, '戌时': 19, '亥时': 21 };
 const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+let submitGen = 0;       // 关弹窗 / 重置时递增，在途请求回写前校验，过期结果直接丢弃
+let submitting = false;  // 防连点
+window.BirthSubmit = {
+  invalidate() { submitGen += 1; submitting = false; },
+  busy: () => submitting
+};
 if (birthForm) birthForm.addEventListener('submit', async event => {
   event.preventDefault();
+  if (submitting) return;
   const fd = new FormData(birthForm);
   const [y, m, d] = String(fd.get('birthDate') || '').split('-').map(Number);
   if (!y || !m || !d) return;
+  submitting = true;
+  const myGen = ++submitGen;
+  const alive = () => myGen === submitGen && birthIsOpen();
+  const submitBtn0 = birthForm.querySelector('button[type="submit"]');
+  if (submitBtn0) submitBtn0.disabled = true;
+  delete birthForm.dataset.editing;
+  if (window.VN) { window.VN.setPose('reading'); } // reading 只在排盘等待期
+  document.dispatchEvent(new CustomEvent('birth:submit-start'));
   const timeKey = String(fd.get('birthTime') || '').slice(0, 2);
   const hourUnknown = !(timeKey in HOUR_OF);
   const gender = String(fd.get('gender') || '');
   const showDayun = gender === '男性' || gender === '女性';
   const name = String(fd.get('displayName') || '').trim().slice(0, 20);
   const result = document.getElementById('chart-result');
+  if (window.VN && name) window.VN.setEcho(4, name); // 称呼回显
   result.hidden = false;
   result.innerHTML = '<p>正在排盘…</p>';
+  const box0 = birthOverlay && birthOverlay.querySelector('.vn-textbox');
+  if (box0) box0.classList.add('is-result');
   let data;
   try {
+    const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    const abortTimer = ctrl ? setTimeout(() => ctrl.abort(), 15000) : null;
     const r = await fetch(BAZI_API, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ year: y, month: m, day: d, hours: hourUnknown ? 12 : HOUR_OF[timeKey], minute: 0, sex: gender === '女性' ? 2 : 1 }),
+      signal: ctrl ? ctrl.signal : undefined,
     });
+    if (abortTimer) clearTimeout(abortTimer);
     const j = await r.json();
     if (j.errcode !== 0) throw new Error(j.errmsg || 'bad_response');
     data = j.data;
   } catch (e) {
-    result.innerHTML = '<p>' + escHtml(window.ChartFix ? ChartFix.errText(e) : '排盘服务暂时无法连接，请稍后再试。') + '</p>';
+    submitting = false;
+    if (submitBtn0) submitBtn0.disabled = false;
+    if (!alive()) return; // 已关弹窗/已重置：不回写
+    if (window.VN) window.VN.setPose('welcome');
+    result.innerHTML = '<p>' + escHtml(window.ChartFix ? ChartFix.errText(e) : '排盘服务暂时无法连接，请稍后再试。') + '</p>'
+      + '<div class="vn-result-actions" style="display:flex;gap:8px;margin-top:12px">'
+      + '<button type="button" data-solo-act="retry" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">再试一次</button>'
+      + '<button type="button" data-solo-act="modify" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b66;background:transparent;color:#f0c775;cursor:pointer">修改资料</button></div>';
     return;
   }
+  submitting = false;
+  if (submitBtn0) submitBtn0.disabled = false;
+  if (!alive()) return; // 在途期间关了弹窗：结果丢弃，不触发 AI 解读
+  if (window.VN) window.VN.setPose('welcome');
   const bi = data.bazi_info;
   const geju = (window.ChartFix && ChartFix.geju(bi.daymaster, bi.bazi[1])) || data.base_info.zhengge;
   const nodeText = window.ChartFix ? ChartFix.nodeText(data.term_info, y, m, d, hourUnknown ? '' : timeKey, hourUnknown, bi.bazi) : '';
@@ -138,7 +232,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   const hostEl = ELEMENT_OF_STEM[bi.daymaster];
   const hostLine = HOST_LINE_BY_ELEMENT[hostEl] || '';
   // 结果页角色点评对应的录音：reaction-木 / 火 / 土 / 金 / 水
-  const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3') + '"' : '';
+  const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3?v=20261219c') + '"' : '';
   const pos = ['年柱', '月柱', '日柱', '时柱'];
   const pillars = bi.bazi.map((gz, i) => {
     if (i === 3 && hourUnknown) return '<span><small>时柱</small><b>待补</b><i>出生时辰未定</i></span>';
@@ -148,14 +242,23 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     ? `<p><strong>起运：</strong>${escHtml(data.base_info.qiyun)}</p><p><strong>大运：</strong>${data.dayun_info.big.map((gz, i) => `${Math.floor(data.dayun_info.big_start_age[i])}岁 ${escHtml(gz)}`).join(' · ')}</p>`
     : '<p>未选择性别，大运不显示。</p>';
   result.innerHTML = `${hostLine ? `<p class="dialog-say host-reaction"${hostVoice}>${escHtml(hostLine)}</p>` : ''}<span class="eyebrow">易知阁排盘</span><h3>${name ? escHtml(name) + '，' : ''}你的八字</h3><div class="pillars">${pillars}</div><p><strong>日主：</strong>${escHtml(bi.daymaster)}（${escHtml(bi.na_yin[2])}）　<strong>格局：</strong>${escHtml(geju)}</p><p><strong>空亡：</strong>${escHtml(bi.kw)}　<strong>日柱十二运：</strong>${escHtml(bi.day_cs[2])}</p>${dayun}${nodeText ? `<p class="chart-note">${escHtml(nodeText)}</p>` : ''}<small class="result-disclaimer">排盘由易知阁计算，仅供自我探索参考，不构成专业建议。</small>`;
-  const submitBtn = birthForm.querySelector('button[type="submit"], .full-width');
-  if (submitBtn) {
-    const originalText = submitBtn.textContent;
-    submitBtn.textContent = '已生成，见下方结果';
-    setTimeout(() => { submitBtn.textContent = originalText; }, 1800);
-  }
   const dialog = document.querySelector('.birth-dialog');
   if (dialog) dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'smooth' });
+});
+
+// 排盘失败：重试（同资料）/ 修改资料（保留已填，改完可直接重新排盘）
+document.addEventListener('click', event => {
+  const b = event.target.closest && event.target.closest('[data-solo-act]');
+  if (!b || !birthForm) return;
+  if (b.dataset.soloAct === 'retry') { birthForm.requestSubmit(); return; }
+  if (b.dataset.soloAct === 'modify') {
+    const result = document.getElementById('chart-result');
+    if (result) { result.hidden = true; result.innerHTML = ''; }
+    const box = birthOverlay && birthOverlay.querySelector('.vn-textbox');
+    if (box) box.classList.remove('is-result');
+    birthForm.dataset.editing = '1';
+    if (window.BirthFlow) window.BirthFlow.showStep(0);
+  }
 });
 
 const today = new Date();
@@ -256,76 +359,107 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
 })();
 
 
-// Guided birth-form steps: show one question at a time, advance on "继续"
+// 对话状态机（单人）：开场逐句 → 五问。开场序列由 vn-enhance/session-reset 按服务决定
+// （每服务首次进入播 svc intro 1/3/4；视频只首访一次，在 vn-enhance 里播）。
+// pose 在这里永不切 reading：提问/开场保持 welcome 嘴型帧，reading 只在排盘等待（submit 里切）。
 (() => {
   const form = document.getElementById('birth-form');
-  if (!form) return;
+  const intro = document.getElementById('vn-intro');
+  const progress = document.getElementById('vn-progress');
+  const skipBtn = document.querySelector('[data-skip-intro]');
+  if (!form || !intro) return;
   const steps = [...form.querySelectorAll('.dialog-step')];
   const dots = [...document.querySelectorAll('#vn-progress [data-dot]')];
-  if (!steps.length) return;
+  const lines = [...intro.querySelectorAll('.vn-intro-line')];
   let current = 0;
+  let introSeq = [1, 3, 4];   // 当前开场要播的句号（data-intro）
+  let introPos = 0;
+  let introActive = false;
+  let advancing = false;      // 防双击跳题
 
+  // 步数文字（进度点之外再给「第 X / 5 问」，JS 注入，不改 index.html）
+  let stepCount = null;
+  if (progress) {
+    progress.removeAttribute('aria-hidden');
+    dots.forEach(d => d.setAttribute('aria-hidden', 'true'));
+    stepCount = document.createElement('span');
+    stepCount.className = 'vn-step-count';
+    stepCount.setAttribute('role', 'status');
+    stepCount.style.cssText = 'margin-left:8px;font-size:11px;color:#ffffff99;letter-spacing:.08em';
+    progress.appendChild(stepCount);
+  }
   const updateDots = () => {
     dots.forEach((d, i) => {
       d.classList.toggle('is-active', i === current);
-      d.classList.toggle('is-done', i < current);
+      d.classList.toggle('is-done', i < current); // 累积点亮
     });
+    if (stepCount) stepCount.textContent = '第 ' + (current + 1) + ' / ' + steps.length + ' 问';
   };
 
   const showStep = (i) => {
+    if (i < 0 || i >= steps.length) return false;
     steps.forEach((s, idx) => { s.hidden = idx !== i; });
     current = i;
+    advancing = false;
     updateDots();
-    const firstField = steps[i].querySelector('input, select');
-    if (firstField) firstField.focus({ preventScroll: true });
+    if (window.VN) window.VN.setPose('welcome');
+    document.dispatchEvent(new CustomEvent('birth:step', { detail: { index: i } }));
+    return true;
   };
 
   form.querySelectorAll('[data-next]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const step = btn.closest('.dialog-step');
+      const idx = Number(step.dataset.step);
+      if (idx !== current || advancing) return; // 双击/乱序点击不跳题
       const required = step.querySelector('[required]');
       if (required && !required.value) { required.reportValidity(); return; }
-      const idx = Number(step.dataset.step);
-      if (idx + 1 < steps.length) showStep(idx + 1);
+      advancing = true;
+      document.dispatchEvent(new CustomEvent('birth:answered', { detail: { index: idx } }));
+      if (idx + 1 < steps.length) showStep(idx + 1); else advancing = false;
     });
   });
 
-  showStep(0);
-})();
-
-
-// VN intro sequence: play opening narrative lines, switch host pose partway through,
-// then reveal the step-by-step form. Skippable via the "跳過故事" button.
-(() => {
-  const intro = document.getElementById('vn-intro');
-  const form = document.getElementById('birth-form');
-  const progress = document.getElementById('vn-progress');
-  const skipBtn = document.querySelector('[data-skip-intro]');
-  const hostImg = document.getElementById('vn-host-img');
-  if (!intro || !form) return;
-  const lines = [...intro.querySelectorAll('.vn-intro-line')];
-  const nextBtn = intro.querySelector('[data-intro-next]');
-  let i = 0;
-
+  const showIntroLine = () => {
+    const lineNo = introSeq[introPos];
+    lines.forEach(l => { l.hidden = Number(l.dataset.intro) !== lineNo; });
+    if (window.VN) window.VN.setPose('welcome');
+    return lines.find(l => Number(l.dataset.intro) === lineNo) || null;
+  };
+  const startIntro = (seq) => {
+    introSeq = (seq && seq.length) ? seq.slice() : [1, 3, 4];
+    introPos = 0;
+    introActive = true;
+    intro.hidden = false;
+    if (skipBtn) { skipBtn.hidden = false; skipBtn.style.removeProperty('display'); }
+    if (progress) progress.hidden = true;
+    form.hidden = true;
+    return showIntroLine();
+  };
   const finishIntro = () => {
+    introActive = false;
     intro.hidden = true;
+    lines.forEach(l => { l.hidden = true; });
     if (skipBtn) skipBtn.hidden = true;
-    progress.hidden = false;
+    if (progress) progress.hidden = false;
     form.hidden = false;
+    showStep(0); // 跳过故事直达第一问
+    document.dispatchEvent(new CustomEvent('birth:intro-done'));
+  };
+  const nextIntro = () => {
+    if (!introActive) return null;
+    introPos += 1;
+    if (introPos >= introSeq.length) { finishIntro(); return null; }
+    return showIntroLine();
+  };
+  const resetIntro = () => { introPos = 0; introActive = false; lines.forEach(l => { l.hidden = true; }); };
+
+  window.BirthFlow = {
+    showStep, startIntro, finishIntro, nextIntro, resetIntro,
+    currentStep: () => current,
+    introState: () => ({ active: introActive, seq: introSeq.slice(), pos: introPos }),
+    currentIntroLine: () => introActive ? (lines.find(l => !l.hidden) || null) : null
   };
 
-  const showLine = (idx) => {
-    lines.forEach((l, li) => { l.hidden = li !== idx; });
-    if (hostImg && idx === 3 && hostImg.dataset.poseB) hostImg.src = hostImg.dataset.poseB;
-  };
-
-  if (nextBtn) nextBtn.addEventListener('click', () => {
-    i += 1;
-    if (i >= lines.length) { finishIntro(); return; }
-    showLine(i);
-  });
-
-  if (skipBtn) skipBtn.addEventListener('click', finishIntro);
-
-  showLine(0);
+  showStep(0);
 })();

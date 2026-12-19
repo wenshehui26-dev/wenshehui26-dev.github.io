@@ -72,3 +72,19 @@
 
 /* ---------- 5. 示例标签（评价区） ---------- */
 .sample-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border: 1px solid #ffffff3d; border-radius: 999px; color: #ffffffa6; font: 600 11px/1.6 sans-serif; vertical-align: middle; }
+
+/* ===== P1 布局修复（2026-12-19 B）：安全区两侧一致 + 标签常显 ===== */
+/* P1-11 FAB 与底栏都含 safe-area-inset-bottom：底栏顶边在 12+safe+64=76+safe，
+   FAB 底边 92+safe，恒留 16px 间隔不重叠 */
+.fab-wrap { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+.fab-wrap.is-compact { bottom: calc(92px + env(safe-area-inset-bottom, 0px)); }
+/* 浏览器实测补充：滚动收起时也不隐藏文字标签（底栏/FAB 始终带字），
+   故取消 compact 的收窄与藏字，JS 切换类名保留无视觉副作用 */
+.bottom-nav.is-compact { width: min(calc(100% - 28px), 380px); }
+.bottom-nav.is-compact .bottom-item { height: 52px; }
+.bottom-nav .bottom-item .nav-label,
+.bottom-nav.is-compact .bottom-item > span:last-child {
+  max-height: 14px; opacity: 1; font-size: 10px; line-height: 14px; white-space: nowrap;
+}
+.fab-wrap.is-compact .fab-label { max-width: 6em; opacity: 1; }
+.fab-wrap.is-compact .fab-fortune { padding-right: 16px; gap: 6px; }

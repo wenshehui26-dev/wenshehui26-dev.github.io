@@ -7,6 +7,10 @@
   const world = $('temple-world');
   if (!world) return;
 
+  /* storage 可能被浏览器禁用（SecurityError）：裸读会中断整页脚本，统一 safe 包装 */
+  const lsGet = k => { try { return localStorage.getItem(k); } catch (_) { return null; } };
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (_) {} };
+
   const FAST = new URLSearchParams(location.search).has('fast');
   const reduce = FAST || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (FAST) body.classList.add('is-fast');
@@ -54,7 +58,7 @@
 
   /* ---------- 音效（浏览器合成，无需音频文件）---------- */
   const sound = {
-    on: localStorage.getItem('tp-sound') !== 'off', ctx: null,
+    on: lsGet('tp-sound') !== 'off', ctx: null,
     ensure() {
       if (!this.on) return null;
       if (!this.ctx) { const A = window.AudioContext || window.webkitAudioContext; if (!A) return null; this.ctx = new A(); }
@@ -88,7 +92,7 @@
   const paintSnd = () => { sndBtn.textContent = sound.on ? '♫' : '♪'; sndBtn.setAttribute('aria-pressed', String(sound.on)); };
   paintSnd();
   sndBtn.addEventListener('click', () => {
-    sound.on = !sound.on; localStorage.setItem('tp-sound', sound.on ? 'on' : 'off'); paintSnd(); if (sound.on) sound.bell(660, .12);
+    sound.on = !sound.on; lsSet('tp-sound', sound.on ? 'on' : 'off'); paintSnd(); if (sound.on) sound.bell(660, .12);
   });
 
   /* ---------- 入庙 → 提问 → 上香 ---------- */

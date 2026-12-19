@@ -1,10 +1,15 @@
-/* 出生资料弹窗：对话式 2.5D
-   - 门开入场 → 人物探头 → 台词逐字出现（一次一句，点一下补全，再点下一句）
-   - 问题也由角色"说"出来：说完才出现回答方式；时辰/性别用点选气泡，不是下拉表单
-   - 你的回答会以气泡回显，像聊天
-   - 语音：给台词加 data-voice="/assets/voice/xx.mp3" 播放录音；没有录音时用浏览器自带朗读顶替，右上角 🔊 可关；
-     台词加 data-no-voice 为显式无声：不朗读、不显示播放按钮（全局 🔊 开关保留）
-   - 测试：地址加 ?vn=instant 跳过动画 */
+/* 出生资料弹窗：对话式 2.5D（对话状态机编排层）
+   - 开场：开场视频只首访一次（视频期隐藏台词框/箭头，截 5 秒淡出），播完/点舞台跳过视频
+     直接进本服务开场白逐句（svc intro 1/3/4，自动推进，点按=补全/下一句语义一致）；
+     「跳过故事」直达第一问。每服务首次进入播其专属开场，已看过直达第一问。合盘开场在 vn-match.js。
+   - pose：提问/开场保持 welcome 嘴型帧（配音按音量切三帧）；reading 只在排盘等待；
+     重置/合盘 start/结果/失败都恢复 welcome。
+   - 上一步：每问可返回改答；chip 推进加锁防双击跳题；回显保留全部已答（含称呼）。
+   - 配音：点击同步栈建 AudioContext 并 resume，失败降级直放 audio 元素不吞声；
+     当前服务台词预加载；error 降级无声推进；语音开关重开补播当前句。
+   - 竞态：关弹窗取消全部定时器/打字/配音/视频，在途排盘由 site.js 代际校验丢弃。
+   - 台词加 data-voice 播录音；data-no-voice 显式无声（不朗读）；无录音无标记才用浏览器朗读。
+   - 测试：地址加 ?vn=instant 跳过动画（reduced-motion 同效）。 */
 (() => {
   const overlay = document.getElementById('birth-overlay');
   const stage = overlay && overlay.querySelector('.vn-stage');
@@ -16,95 +21,198 @@
 
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches || /[?&]vn=instant/.test(location.search);
   const nextBtn = intro.querySelector('[data-intro-next]');
+  const skipBtn = overlay.querySelector('[data-skip-intro]');
   const introLines = [...intro.querySelectorAll('.vn-intro-line')];
   const steps = [...form.querySelectorAll('.dialog-step')];
   const says = [...form.querySelectorAll('.vn-say')];
   introLines.forEach(l => { l.dataset.full = l.textContent.trim(); l.dataset.lang = 'zh-TW'; });
   says.forEach(l => { l.dataset.full = l.textContent.trim(); l.dataset.lang = 'zh-CN'; });
+  [...introLines, ...says].forEach(l => {
+    l.tabIndex = -1;
+    l.setAttribute('aria-live', 'polite');
+    l.setAttribute('aria-atomic', 'true');
+  });
 
-  /* ---------- 口型帧：配音播放时按音量切三帧（闭嘴/微张/张开） ---------- */
+  /* ---------- safe storage（被禁不崩） ---------- */
+  const store = window.SafeStore || {
+    get(area, key) { try { return window[area].getItem(key); } catch (e) { return null; } },
+    set(area, key, value) { try { window[area].setItem(key, value); } catch (e) { /* 忽略 */ } }
+  };
+  const loadSeen = () => {
+    try { return new Set(JSON.parse(store.get('sessionStorage', 'vn-seen') || '[]')); } catch (e) { return new Set(); }
+  };
+  const seen = loadSeen(); // 'video' | 'svc:<key>' | 'match-intro'
+  const markSeen = k => { seen.add(k); store.set('sessionStorage', 'vn-seen', JSON.stringify([...seen])); };
+
+  /* ---------- 定时器登记：关弹窗一律取消 ---------- */
+  const timers = new Set();
+  const later = (fn, ms) => { const id = setTimeout(() => { timers.delete(id); fn(); }, ms); timers.add(id); return id; };
+  const cancelTimers = () => { timers.forEach(id => clearTimeout(id)); timers.clear(); };
+
+  /* ---------- pose + 口型帧 ---------- */
   const hostImg = document.getElementById('vn-host-img');
-  const MOUTH = ['/assets/cards/host-welcome.jpg', '/assets/cards/host-mouth-half.jpg', '/assets/cards/host-mouth-open.jpg'];
-  MOUTH.forEach(s => { const i = new Image(); i.src = s; }); // 预加载防闪烁
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261219c', '/assets/cards/host-mouth-half.jpg?v=20261219c', '/assets/cards/host-mouth-open.jpg?v=20261219c'];
+  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261219c';
+  MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
+  let pose = 'welcome';
   const lip = {
-    raf: 0, timer: 0, ctx: null, frame: 0, lastAt: 0, level: 0,
-    inReadingPose() { return hostImg && /host-reading/.test(hostImg.getAttribute('src') || ''); },
+    raf: 0, timer: 0, ctx: null, ctxReady: null, frame: 0, lastAt: 0, level: 0,
+    chains: new WeakMap(), // audio -> {analyser}，MediaElementSource 每元素只能建一次
     set(f) {
-      if (!hostImg || f === this.frame || this.inReadingPose()) return;
+      if (!hostImg || pose !== 'welcome' || f === this.frame) return;
       this.frame = f; hostImg.src = MOUTH[f];
     },
     restore() {
       cancelAnimationFrame(this.raf); clearInterval(this.timer);
-      this.raf = this.timer = 0; this.level = 0;
-      if (hostImg && !this.inReadingPose()) { this.frame = 0; hostImg.src = MOUTH[0]; }
+      this.raf = this.timer = 0; this.level = 0; this.frame = 0;
+      if (hostImg && pose === 'welcome') hostImg.src = MOUTH[0];
     },
-    startTimer() { // Analyser 不可用/浏览器朗读时：120ms 循环三帧
+    setPose(p) {
+      pose = p === 'reading' ? 'reading' : 'welcome';
+      cancelAnimationFrame(this.raf); clearInterval(this.timer);
+      this.raf = this.timer = 0; this.level = 0; this.frame = 0;
+      if (hostImg) hostImg.src = pose === 'reading' ? READING : MOUTH[0];
+      if (hostImg) hostImg.dataset.pose = pose;
+    },
+    pose: () => pose,
+    isRouted(audio) { return this.chains.has(audio); },
+    /* 点击同步栈内建 ctx 并 resume；返回 promise，播放前 await（带超时降级） */
+    unlock() {
+      try {
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        if (this.ctx.state === 'suspended') this.ctxReady = this.ctx.resume().catch(() => {});
+        else this.ctxReady = Promise.resolve();
+      } catch (e) { this.ctx = null; this.ctxReady = Promise.resolve(); }
+      return this.ctxReady;
+    },
+    startTimer() { // 直放降级/朗读时：120ms 循环三帧
+      if (reduce || pose !== 'welcome') return;
       let i = 0;
+      clearInterval(this.timer);
       this.timer = setInterval(() => { i = (i + 1) % 3; this.set(i); }, 120);
     },
-    start(audio) {
-      this.restore();
-      if (reduce || !hostImg || this.inReadingPose()) return;
-      if (!audio) { this.startTimer(); return; }
+    /* 尝试把 audio 路由进 ctx 做音量口型；ctx 没 running 就不路由（否则声音被吞），返回是否路由成功 */
+    route(audio) {
+      if (!this.ctx || this.ctx.state !== 'running') return false;
       try {
-        this.ctx = this.ctx || new (window.AudioContext || window.webkitAudioContext)();
-        if (this.ctx.state === 'suspended') this.ctx.resume();
-        const srcNode = this.ctx.createMediaElementSource(audio);
-        const analyser = this.ctx.createAnalyser();
-        analyser.fftSize = 512;
-        srcNode.connect(analyser); analyser.connect(this.ctx.destination);
-        const buf = new Uint8Array(analyser.fftSize);
+        let chain = this.chains.get(audio);
+        if (!chain) {
+          const srcNode = this.ctx.createMediaElementSource(audio);
+          const analyser = this.ctx.createAnalyser();
+          analyser.fftSize = 512;
+          srcNode.connect(analyser); analyser.connect(this.ctx.destination);
+          chain = { analyser };
+          this.chains.set(audio, chain);
+        }
+        const buf = new Uint8Array(chain.analyser.fftSize);
         const tick = () => {
-          analyser.getByteTimeDomainData(buf);
+          chain.analyser.getByteTimeDomainData(buf);
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
           const rms = Math.sqrt(sum / buf.length);
-          this.level = this.level * 0.35 + rms * 0.65; // 平滑（弱平滑，嘴型跟得上音节）
+          this.level = this.level * 0.35 + rms * 0.65;
           const now = performance.now();
-          if (now - this.lastAt >= 70) { // 最短帧时长防抖
-            this.set(this.level < 0.012 ? 0 : this.level < 0.04 ? 1 : 2); // 低阈值：小声也张嘴，肉眼可见
+          if (now - this.lastAt >= 70) {
+            this.set(this.level < 0.012 ? 0 : this.level < 0.04 ? 1 : 2);
             this.lastAt = now;
           }
           this.raf = requestAnimationFrame(tick);
         };
+        cancelAnimationFrame(this.raf);
         tick();
-      } catch (e) { this.startTimer(); }
+        return true;
+      } catch (e) { return false; }
     }
   };
+  if (hostImg) hostImg.dataset.pose = 'welcome';
 
   /* ---------- 语音 ---------- */
+  const preloaded = new Map(); // src -> Audio（预加载当前服务台词）
+  const preloadVoices = list => {
+    (list || []).forEach(src => {
+      if (!src || preloaded.has(src)) return;
+      const a = new Audio();
+      a.preload = 'auto';
+      a.src = src;
+      a.addEventListener('error', () => { a.dataset.broken = '1'; });
+      try { a.load(); } catch (e) { /* 忽略 */ }
+      preloaded.set(src, a);
+    });
+  };
+  let sayGen = 0;
   const speaker = {
-    on: localStorage.getItem('vn-voice') !== 'off',
+    on: store.get('localStorage', 'vn-voice') !== 'off',
     audio: null,
+    currentEl: null,
     stop() {
+      sayGen += 1;
       lip.restore();
-      if (this.audio) { this.audio.pause(); this.audio = null; }
+      if (this.audio) { try { this.audio.pause(); } catch (e) { /* 忽略 */ } this.audio = null; }
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     },
-    say(el, text, lang) {
+    /* onDone：这句说完/失败/无声时回调一次（开场自动推进靠它）；被新一句打断则不回调 */
+    say(el, text, lang, onDone) {
       this.stop();
-      if (!this.on) return;
+      this.currentEl = el;
+      const my = sayGen;
+      let done = false;
+      const finish = () => { if (!done && my === sayGen) { done = true; lip.restore(); if (onDone) onDone(); } };
+      if (!this.on) { later(finish, 0); return; }
       const src = el.dataset.voice;
       if (src) {
-        this.audio = new Audio(src);
-        this.audio.addEventListener('ended', () => lip.restore());
-        this.audio.addEventListener('pause', () => lip.restore());
-        lip.start(this.audio);
-        this.audio.play().catch(() => lip.restore());
+        const playDirect = () => { // 降级：直放新 audio 元素，不经 ctx，不吞声；口型走定时帧
+          if (my !== sayGen) return;
+          const a = new Audio(src);
+          this.audio = a;
+          a.addEventListener('ended', finish);
+          a.addEventListener('error', finish); // 文件坏了：无声推进，不卡住对话
+          lip.startTimer();
+          const p = a.play();
+          if (p && p.catch) p.catch(finish);
+        };
+        const start = () => {
+          if (my !== sayGen) return;
+          let a = preloaded.get(src);
+          // 已路由进 ctx 的元素在 ctx suspended 时播放会被吞 → 换直放元素
+          if (!a || a.dataset.broken || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) { playDirect(); return; }
+          try { a.currentTime = 0; } catch (e) { /* 忽略 */ }
+          this.audio = a;
+          const onEnded = () => { a.removeEventListener('ended', onEnded); finish(); };
+          const onError = () => { a.removeEventListener('error', onError); finish(); };
+          a.addEventListener('ended', onEnded);
+          a.addEventListener('error', onError);
+          const routed = lip.route(a);
+          if (!routed) lip.startTimer();
+          const p = a.play();
+          if (p && p.catch) p.catch(() => {
+            // 路由/授权被拒：换直放元素重试一次，仍失败才无声推进
+            a.removeEventListener('ended', onEnded);
+            a.removeEventListener('error', onError);
+            if (routed) playDirect(); else finish();
+          });
+        };
+        // 先等 ctx resume（点击栈里已启动），最多等 350ms，超时直接降级播放
+        let started = false;
+        const go = () => { if (!started) { started = true; start(); } };
+        if (lip.ctxReady) lip.ctxReady.then(go);
+        later(go, 350);
         return;
       }
-      if (el.hasAttribute('data-no-voice')) return;   // 显式无声台词：不触发浏览器朗读
-      if (!('speechSynthesis' in window)) return;
+      if (el.hasAttribute('data-no-voice')) { later(finish, 0); return; } // 显式无声：不朗读
+      if (!('speechSynthesis' in window)) { later(finish, 0); return; }
       const lg = lang || el.dataset.lang || 'zh-CN';
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lg; u.rate = 0.95; u.pitch = 1.12;
-      u.onerror = ev => { lip.restore(); if (ev.error && !/^(canceled|interrupted)$/.test(ev.error)) { sndBtn.style.opacity = '.4'; sndBtn.title = '此浏览器的朗读暂时不可用'; } };
+      u.onerror = ev => {
+        if (ev.error && !/^(canceled|interrupted)$/.test(ev.error)) { sndBtn.style.opacity = '.4'; sndBtn.title = '此浏览器的朗读暂时不可用'; }
+        finish();
+      };
       const norm = v => v.lang.replace('_', '-').toLowerCase();
       const voices = window.speechSynthesis.getVoices();
       const v = voices.find(x => norm(x) === lg.toLowerCase()) || voices.find(x => norm(x).startsWith('zh'));
       if (v) u.voice = v;
-      u.onstart = () => lip.start(null);
-      u.onend = () => lip.restore();
+      u.onstart = () => lip.startTimer();
+      u.onend = finish;
       window.speechSynthesis.speak(u);
     }
   };
@@ -112,39 +220,56 @@
   sndBtn.type = 'button';
   sndBtn.className = 'vn-sound';
   sndBtn.setAttribute('aria-label', '语音开关');
-  const paintSnd = () => { sndBtn.textContent = speaker.on ? '🔊' : '🔇'; };
+  const paintSnd = () => { sndBtn.textContent = speaker.on ? '🔊' : '🔇'; sndBtn.setAttribute('aria-pressed', speaker.on ? 'true' : 'false'); };
   paintSnd();
   sndBtn.addEventListener('click', e => {
     e.stopPropagation();
     speaker.on = !speaker.on;
-    localStorage.setItem('vn-voice', speaker.on ? 'on' : 'off');
-    if (!speaker.on) speaker.stop();
+    store.set('localStorage', 'vn-voice', speaker.on ? 'on' : 'off');
     paintSnd();
+    if (!speaker.on) { speaker.stop(); return; }
+    lip.unlock();
+    // 重开补播当前句
+    const el = currentLineEl();
+    if (el) speaker.say(el, el.dataset.full || el.textContent.trim(), el.dataset.lang);
   });
   overlay.appendChild(sndBtn);
-  // 浏览器没有朗读功能、也没有录音文件时，不放一个点了没用的喇叭
   if (!('speechSynthesis' in window) && !document.querySelector('[data-voice]')) sndBtn.style.display = 'none';
 
-  /* ---------- 逐字台词 ---------- */
-  let timer = null, token = 0, typingEl = null;
+  /* ---------- 逐字台词（约 35ms/字，不锁输入） ---------- */
+  let typeTimer = null, token = 0, typingEl = null, typeState = null;
   const markDone = el => {
     el.classList.remove('is-typing');
     el.classList.add('is-done');
-    const st = el.closest('.dialog-step');
-    if (st) st.classList.remove('is-asking');
+    el.setAttribute('aria-live', 'polite'); // 打完才播报整句，避免逐字刷屏
   };
-  const stopTyping = () => { clearTimeout(timer); token += 1; typingEl = null; };
-  const finish = el => { stopTyping(); el.textContent = el.dataset.full; markDone(el); };
-  const type = (el, delay) => {
+  const stopTyping = () => { clearTimeout(typeTimer); token += 1; typingEl = null; };
+  const finishTyping = el => {
+    const st = typeState;
+    stopTyping();
+    el.textContent = el.dataset.full; markDone(el);
+    if (st && st.el === el) st.markTyped(); // 点按补全后，配音说完仍可自动推进
+  };
+  /* onDone 在「打字完成且配音结束」后回调（开场自动推进）；问题步不用 */
+  const type = (el, delay, onDone) => {
     stopTyping();
     const my = token;
-    const full = el.dataset.full;
+    const full = el.dataset.full || el.textContent.trim();
+    el.dataset.full = full;
     el.classList.remove('is-done');
-    const st = el.closest('.dialog-step');
-    if (st) st.classList.add('is-asking');
-    if (reduce) { el.textContent = full; markDone(el); speaker.say(el, full); return; }
+    el.setAttribute('aria-live', 'off');
+    let typed = false, spoken = false, fired = false;
+    const maybeDone = () => {
+      if (typed && spoken && !fired) { fired = true; if (onDone) onDone(); }
+    };
+    typeState = { el, markTyped: () => { typed = true; maybeDone(); } };
+    const speak = () => speaker.say(el, full, el.dataset.lang, () => { spoken = true; maybeDone(); });
+    if (reduce) {
+      el.textContent = full; markDone(el); typed = true;
+      typeTimer = setTimeout(() => { if (my === token) speak(); }, Math.max(0, delay || 0));
+      return;
+    }
     const chars = [...full];
-    const gap = speaker.on ? 130 : 55;
     let n = 0;
     typingEl = el;
     el.textContent = '';
@@ -153,177 +278,100 @@
       if (my !== token) return;
       n += 1;
       el.textContent = chars.slice(0, n).join('');
-      if (n >= chars.length) { typingEl = null; markDone(el); return; }
-      timer = setTimeout(tick, /[，。！？、…—]/.test(chars[n - 1]) ? gap * 2.4 : gap);
+      if (n >= chars.length) { typingEl = null; markDone(el); typed = true; maybeDone(); return; }
+      typeTimer = setTimeout(tick, /[，。！？、…—]/.test(chars[n - 1]) ? 90 : 35);
     };
-    timer = setTimeout(() => {
+    typeTimer = setTimeout(() => {
       if (my !== token) return;
-      speaker.say(el, full);
+      speak(); // 首句贴近手势：延迟只剩调用方给的 delay（开场/第一问为 0）
       tick();
-    }, Math.max(0, delay));
+    }, Math.max(0, delay || 0));
   };
 
-  /* ---------- 门 + 入场 ---------- */
-  stage.insertAdjacentHTML('beforeend',
-    '<div class="vn-gate" aria-hidden="true"><i class="vn-door vn-door-l"></i><i class="vn-door vn-door-r"></i></div>');
-  const GATE_OPEN_MS = 650, GATE_READY_MS = 1700;
-  let readyAt = 0, wasOpen = false, gateTimer = null;
-  const visibleStepSay = () => {
-    const st = steps.find(s => !s.hidden);
-    return st && st.querySelector('.vn-say');
+  /* ---------- 回显：保留全部已答（含称呼），上一步时撤掉正在改的那条 ---------- */
+  const echoesBox = document.createElement('div');
+  echoesBox.className = 'vn-echoes';
+  echoesBox.style.cssText = 'display:flex;flex-direction:column;gap:6px;align-items:flex-end';
+  echoesBox.hidden = true;
+  form.insertBefore(echoesBox, form.firstChild);
+  const echoes = new Map(); // step -> text
+  const renderEchoes = () => {
+    echoesBox.innerHTML = '';
+    [...echoes.keys()].sort((a, b) => a - b).forEach(k => {
+      const d = document.createElement('div');
+      d.className = 'vn-echo';
+      d.dataset.echoStep = k;
+      d.textContent = echoes.get(k);
+      echoesBox.appendChild(d);
+    });
+    echoesBox.hidden = echoes.size === 0;
   };
-
-  /* ---------- 开场视频：弹窗打开先播 host-intro（推窗转身），播完/跳过/失败再进开场白 ---------- */
-  const introVideo = document.createElement('video');
-  introVideo.className = 'vn-intro-video';
-  introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
-  introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
-  introVideo.preload = 'auto';
-  introVideo.src = '/assets/video/host-intro.mp4';
-  introVideo.hidden = true;
-  stage.appendChild(introVideo);
-  let videoPlaying = false, videoDone = null;
-  const endIntroVideo = () => {
-    if (!videoPlaying) return;
-    videoPlaying = false;
-    introVideo.pause();
-    introVideo.hidden = true;
-    stage.classList.remove('has-intro-video');
-    const done = videoDone; videoDone = null;
-    if (done) done();
+  const setEcho = (step, text) => {
+    if (text) echoes.set(step, text); else echoes.delete(step);
+    renderEchoes();
   };
-  const playIntroVideo = done => {
-    if (reduce) { done(); return; }
-    videoPlaying = true; videoDone = done;
-    introVideo.hidden = false;
-    stage.classList.add('has-intro-video');
-    try { introVideo.currentTime = 0; } catch (e) { /* 未加载时忽略 */ }
-    const p = introVideo.play();
-    if (p && p.catch) p.catch(() => endIntroVideo()); // 自动播放被拦/加载失败 → 降级静态图
+  const clearEchoes = fromStep => {
+    [...echoes.keys()].forEach(k => { if (fromStep === undefined || k >= fromStep) echoes.delete(k); });
+    renderEchoes();
   };
-  introVideo.addEventListener('ended', endIntroVideo);
-  introVideo.addEventListener('error', endIntroVideo);
-  stage.addEventListener('click', () => { if (videoPlaying) endIntroVideo(); }); // 点舞台跳过
-  const skipBtn = overlay.querySelector('[data-skip-intro]');
-  if (skipBtn) skipBtn.addEventListener('click', () => { videoDone = null; endIntroVideo(); }, true);
-
-  const onOpen = () => {
-    if (document.body.dataset.birthMode === 'match') return; // 合盘模式由 vn-match.js 接管
-    if (!intro.hidden) {
-      const line = introLines.find(l => !l.hidden);
-      const begin = () => {
-        if (!reduce) {
-          stage.classList.add('is-entering', 'is-closed');
-          clearTimeout(gateTimer);
-          gateTimer = setTimeout(() => stage.classList.remove('is-closed'), GATE_OPEN_MS);
-          readyAt = performance.now() + GATE_READY_MS;
-        } else {
-          readyAt = performance.now();
-        }
-        if (line && !intro.hidden) type(line, readyAt - performance.now());
-      };
-      playIntroVideo(begin);
-    } else {
-      const say = visibleStepSay();
-      if (say && !say.classList.contains('is-done')) type(say, 300);
-    }
-  };
-  const onClose = () => {
-    videoDone = null; endIntroVideo();
-    clearTimeout(gateTimer);
-    stopTyping();
-    speaker.stop();
-    stage.classList.remove('is-entering', 'is-closed');
-  };
-  new MutationObserver(() => {
-    const isOpen = overlay.classList.contains('open');
-    if (isOpen && !wasOpen) onOpen();
-    if (!isOpen && wasOpen) onClose();
-    wasOpen = isOpen;
-  }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
-
-  /* ---------- 开场台词：新一句出现 → 逐字 + 语音 ---------- */
-  new MutationObserver(muts => {
-    for (const m of muts) {
-      const el = m.target;
-      if (el.classList && el.classList.contains('vn-intro-line') && !el.hidden) {
-        type(el, readyAt - performance.now());
-      }
-    }
-  }).observe(intro, { attributes: true, attributeFilter: ['hidden'], subtree: true });
-
-  // 开场结束（看完或点"跳過故事"）→ 停掉打字语音
-  new MutationObserver(() => {
-    if (intro.hidden) { stopTyping(); speaker.stop(); }
-  }).observe(intro, { attributes: true, attributeFilter: ['hidden'] });
-
-  // 表单出现 → 角色问第一个问题
-  new MutationObserver(() => {
-    if (form.hidden) return;
-    const say = visibleStepSay();
-    if (say) type(say, 250);
-  }).observe(form, { attributes: true, attributeFilter: ['hidden'] });
-
-  // 点台词：正在打字 → 补全；已完整 → 下一句
-  intro.addEventListener('click', e => {
-    const line = introLines.find(l => !l.hidden);
-    if (!line) return;
-    if (typingEl && typingEl === line) {
-      e.stopImmediatePropagation();
-      e.preventDefault();
-      finish(line);
-      return;
-    }
-    if (nextBtn && e.target.closest('.vn-intro-line')) nextBtn.click();
-  }, true);
-  form.addEventListener('click', e => {
-    const say = e.target.closest('.vn-say');
-    if (say && typingEl === say) finish(say);
-  });
-
-  /* ---------- 问题由角色说，回答像聊天 ---------- */
-  let pendingEcho = '';
-  const echoText = field => {
-    if (field.type === 'date') {
+  const echoTextOf = field => {
+    if (!field) return '';
+    if (field.type === 'date' && field.value) {
       const [y, m, d] = field.value.split('-');
       return `${y}年${Number(m)}月${Number(d)}日`;
     }
-    if (field.tagName === 'SELECT') return field.options[field.selectedIndex].textContent;
+    if (field.tagName === 'SELECT') {
+      const o = field.options[field.selectedIndex];
+      return o ? o.textContent : '';
+    }
     return field.value.trim();
   };
-  form.addEventListener('click', e => {
-    const btn = e.target.closest('[data-next]');
-    if (!btn) return;
-    const field = btn.closest('.dialog-step').querySelector('input, select');
-    if (field && field.value) pendingEcho = echoText(field);
-  }, true);
-
-  steps.forEach(st => {
-    new MutationObserver(() => {
-      if (st.hidden) return;
-      const old = st.querySelector('.vn-echo');
-      if (old) old.remove();
-      if (pendingEcho) {
-        const echo = document.createElement('div');
-        echo.className = 'vn-echo';
-        echo.textContent = pendingEcho;
-        st.insertBefore(echo, st.firstChild);
-        pendingEcho = '';
-      }
-      const say = st.querySelector('.vn-say');
-      if (say) type(say, 200);
-    }).observe(st, { attributes: true, attributeFilter: ['hidden'] });
-
-    // 下拉改成点选气泡
-    buildChips(st);
+  document.addEventListener('birth:answered', e => {
+    const idx = e.detail && e.detail.index;
+    const st = steps[idx];
+    if (st) setEcho(idx, echoTextOf(st.querySelector('input, select')));
   });
 
-  // 选项被换掉后（处境问题按服务换选项）重建气泡
+  /* ---------- 上一步 + 改完直接排盘（JS 注入，不改 index.html） ---------- */
+  const prevBtnStyle = 'align-self:flex-start;min-height:36px;padding:6px 14px;border-radius:999px;border:1px solid #ffffff33;background:transparent;color:#ffffffcc;font-size:13px;cursor:pointer';
+  steps.forEach((st, i) => {
+    if (i > 0) {
+      const prev = document.createElement('button');
+      prev.type = 'button';
+      prev.className = 'vn-prev';
+      prev.textContent = '‹ 上一步';
+      prev.style.cssText = prevBtnStyle;
+      prev.addEventListener('click', () => {
+        cancelChipTimers();
+        speaker.stop();
+        clearEchoes(i - 1); // 正在改的这条先撤，改完重新回显；之前的保留
+        if (window.BirthFlow) window.BirthFlow.showStep(i - 1);
+      });
+      st.appendChild(prev);
+    }
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'vn-edit-submit';
+    editBtn.textContent = '改好了，重新排盘';
+    editBtn.style.cssText = 'min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer';
+    editBtn.hidden = true;
+    editBtn.addEventListener('click', () => { form.requestSubmit(); });
+    st.appendChild(editBtn);
+  });
+  const syncEditBtns = () => {
+    const editing = form.dataset.editing === '1';
+    form.querySelectorAll('.vn-edit-submit').forEach(b => { b.hidden = !editing; });
+  };
+  new MutationObserver(syncEditBtns).observe(form, { attributes: true, attributeFilter: ['data-editing'] });
+
+  /* ---------- 点选气泡（chip）：推进加锁防双击 ---------- */
+  const chipTimers = new Set();
+  function cancelChipTimers() { chipTimers.forEach(id => clearTimeout(id)); chipTimers.clear(); }
   function buildChips(st) {
     const sel = st.querySelector('select');
     if (!sel) return;
     const wrap = st.querySelector('.vn-input');
-    wrap.classList.add('has-chips');
+    if (wrap) wrap.classList.add('has-chips');
     st.classList.add('is-chip-step');
     st.querySelectorAll('.vn-chips').forEach(c => c.remove());
     const chips = document.createElement('div');
@@ -332,6 +380,9 @@
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'vn-chip';
+      b.dataset.value = opt.value;
+      b.setAttribute('aria-pressed', sel.value === opt.value ? 'true' : 'false');
+      if (sel.value === opt.value && opt.value !== '先不说' && opt.value !== '不指定' && opt.value !== 'unknown') b.classList.add('is-picked');
       const m = opt.textContent.match(/^(.+?)（(.+)）$/);
       if (m) {
         const main = document.createElement('b'); main.textContent = m[1];
@@ -341,31 +392,290 @@
         b.textContent = opt.textContent;
       }
       b.addEventListener('click', () => {
+        if (st.dataset.advancing === '1') return; // 防双击跳题
+        st.dataset.advancing = '1';
         sel.value = opt.value;
-        chips.querySelectorAll('.is-picked').forEach(x => x.classList.remove('is-picked'));
+        chips.querySelectorAll('.is-picked').forEach(x => { x.classList.remove('is-picked'); x.setAttribute('aria-pressed', 'false'); });
         b.classList.add('is-picked');
-        setTimeout(() => { const n = st.querySelector('[data-next]'); if (n) n.click(); }, 220);
+        b.setAttribute('aria-pressed', 'true');
+        const id = setTimeout(() => {
+          chipTimers.delete(id);
+          delete st.dataset.advancing;
+          const n = st.querySelector('[data-next]');
+          if (n) n.click();
+        }, 220);
+        chipTimers.add(id);
       });
       chips.appendChild(b);
     });
-    wrap.after(chips);
+    if (wrap) wrap.after(chips); else st.appendChild(chips);
   }
+  steps.forEach(buildChips);
+  const syncChips = () => steps.forEach(st => {
+    delete st.dataset.advancing;
+    buildChips(st);
+  });
 
-  /* ---------- 排盘结果：角色说一句，结果单独占版面，不再叠在输入框下 ---------- */
+  /* ---------- 开场视频：只首访一次，打开弹窗才加载（不 preload=auto） ---------- */
+  stage.insertAdjacentHTML('beforeend',
+    '<div class="vn-gate" aria-hidden="true"><i class="vn-door vn-door-l"></i><i class="vn-door vn-door-r"></i></div>');
+  const introVideo = document.createElement('video');
+  introVideo.className = 'vn-intro-video';
+  introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
+  introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
+  introVideo.preload = 'none'; // 页面加载不下载，首访打开弹窗才设 src
+  introVideo.hidden = true;
+  stage.appendChild(introVideo);
+  const VIDEO_SRC = '/assets/video/host-intro.mp4?v=20261219c';
+  const VIDEO_MAX_MS = 5000; // 10 秒原片截到转身+星盘出现处淡出，首访总开场约 15 秒内
+  let videoPlaying = false, videoDone = null, videoTimers = [];
+  const clearVideoTimers = () => { videoTimers.forEach(id => clearTimeout(id)); videoTimers = []; };
+  const endIntroVideo = (runDone = true) => {
+    if (!videoPlaying) return;
+    videoPlaying = false;
+    clearVideoTimers();
+    introVideo.pause();
+    introVideo.hidden = true;
+    introVideo.style.opacity = '';
+    stage.classList.remove('has-intro-video');
+    box.style.visibility = ''; // 恢复台词框与箭头
+    const done = videoDone; videoDone = null;
+    if (runDone && done) done();
+  };
+  const playIntroVideo = done => {
+    if (reduce) { done(); return; }
+    videoPlaying = true; videoDone = done;
+    if (!introVideo.getAttribute('src')) introVideo.src = VIDEO_SRC;
+    introVideo.hidden = false;
+    introVideo.style.transition = 'opacity .35s ease';
+    introVideo.style.opacity = '1';
+    stage.classList.add('has-intro-video');
+    box.style.visibility = 'hidden'; // 视频期隐藏台词框与箭头，不剧透不重复
+    try { introVideo.currentTime = 0; } catch (e) { /* 未加载时忽略 */ }
+    const p = introVideo.play();
+    if (p && p.catch) p.catch(() => endIntroVideo()); // 自动播放被拦/加载失败 → 直接进开场白
+    videoTimers.push(setTimeout(() => { introVideo.style.opacity = '0'; }, VIDEO_MAX_MS - 350));
+    videoTimers.push(setTimeout(() => endIntroVideo(), VIDEO_MAX_MS));
+    videoTimers.push(setTimeout(() => { // 卡顿兜底：2.5 秒还没动静就进开场白
+      if (videoPlaying && introVideo.currentTime < 0.1 && !introVideo.ended) endIntroVideo();
+    }, 2500));
+  };
+  introVideo.addEventListener('ended', () => endIntroVideo());
+  introVideo.addEventListener('error', () => endIntroVideo());
+  stage.addEventListener('click', () => { if (videoPlaying) endIntroVideo(); }); // 点舞台跳过视频，进开场白
+
+  /* ---------- 开场编排 ---------- */
+  let plan = null;        // {mode, key, introSeq|null, video, matchIntro}
+  let planAt = 0;
+  let introAutoTimer = null;
+  const cancelIntroAuto = () => { if (introAutoTimer) { clearTimeout(introAutoTimer); introAutoTimer = null; } };
+
+  const planFor = (key, mode) => {
+    if (mode === 'match') return { mode, key: 'match', introSeq: null, video: false, matchIntro: !seen.has('match-intro') };
+    const k = key || 'bazi';
+    const firstSvc = !seen.has('svc:' + k);
+    return {
+      mode: 'solo', key: k,
+      introSeq: firstSvc ? [1, 3, 4] : null,       // 每服务首次进入播专属开场 1/3/4
+      video: firstSvc && !seen.has('video'),        // 开场视频只首访一次
+      matchIntro: false
+    };
+  };
+  const setPlan = p => { plan = p; planAt = Date.now(); return p; };
+
+  const currentLineEl = () => {
+    if (!overlay.classList.contains('open')) return null;
+    if (document.body.dataset.birthMode === 'match') {
+      const mf = document.getElementById('match-form');
+      const st = mf && [...mf.querySelectorAll('.dialog-step')].find(s => !s.hidden);
+      const introEl = mf && mf.querySelector('.vm-intro-line:not([hidden])');
+      return introEl || (st && st.querySelector('.vn-say')) || null;
+    }
+    if (!intro.hidden) return introLines.find(l => !l.hidden) || null;
+    const st = steps.find(s => !s.hidden);
+    return (st && st.querySelector('.vn-say')) || null;
+  };
+
+  const speakIntroLine = line => {
+    if (!line) return;
+    cancelIntroAuto();
+    type(line, 0, () => { // 说完自动推进下一句
+      cancelIntroAuto();
+      introAutoTimer = setTimeout(() => advanceIntro(), speaker.on ? 250 : 700);
+    });
+  };
+  const advanceIntro = () => {
+    cancelIntroAuto();
+    if (!window.BirthFlow) return;
+    const line = window.BirthFlow.nextIntro(); // null = 已进第一问（birth:step 会读题）
+    if (line) speakIntroLine(line);
+  };
+  const skipIntro = () => { // 跳过故事直达第一问
+    cancelIntroAuto();
+    endIntroVideo(false);
+    stopTyping();
+    speaker.stop();
+    if (window.BirthFlow) window.BirthFlow.finishIntro();
+  };
+  if (skipBtn) skipBtn.addEventListener('click', () => {
+    if (document.body.dataset.birthMode === 'match') return; // 合盘跳过由 vn-match.js 处理
+    skipIntro();
+  });
+  // 点台词/箭头语义一致：正在打字 → 补全；已完整 → 下一句
+  const introTap = () => {
+    const line = introLines.find(l => !l.hidden);
+    if (!line || intro.hidden) return;
+    if (typingEl === line) { finishTyping(line); return; }
+    speaker.stop();
+    advanceIntro();
+  };
+  intro.addEventListener('click', e => {
+    if (e.target.closest('[data-intro-next]') || e.target.closest('.vn-intro-line')) introTap();
+  });
+  form.addEventListener('click', e => {
+    const say = e.target.closest('.vn-say');
+    if (say && typingEl === say) finishTyping(say);
+  });
+  // 每问出现 → 角色读题（上一步/改答同样重读）；输入不锁，打字期可答
+  document.addEventListener('birth:step', () => {
+    if (!overlay.classList.contains('open') || document.body.dataset.birthMode === 'match') return;
+    if (form.hidden) return;
+    const st = steps.find(s => !s.hidden);
+    const say = st && st.querySelector('.vn-say');
+    if (say) type(say, 0);
+  });
+
+  /* ---------- 打开 / 关闭 ---------- */
+  let wasOpen = false;
+  const startSolo = () => {
+    const p = (plan && Date.now() - planAt < 5000) ? plan : setPlan(planFor(
+      (window.ServiceFrame && window.ServiceFrame.appliedKey && window.ServiceFrame.appliedKey()) || document.body.dataset.service || null, 'solo'));
+    lip.setPose('welcome');
+    preloadVoices([...introLines, ...says].map(el => el.dataset.voice).filter(Boolean));
+    if (p.introSeq) {
+      markSeen('svc:' + p.key);
+      const begin = () => {
+        const line = window.BirthFlow ? window.BirthFlow.currentIntroLine() : introLines.find(l => !l.hidden);
+        speakIntroLine(line);
+      };
+      if (p.video) { markSeen('video'); playIntroVideo(begin); }
+      else begin();
+    } else {
+      // 已看过开场：直达第一问（session-reset 已 reset 到第一问）
+      const st = steps.find(s => !s.hidden);
+      const say = st && st.querySelector('.vn-say');
+      if (say) type(say, 0);
+    }
+  };
+  const onOpen = () => {
+    // 让 session-reset 的 prepare（同批 MutationObserver）先跑完再开始说话
+    queueMicrotask(() => {
+      if (!overlay.classList.contains('open')) return;
+      if (document.body.dataset.birthMode === 'match') return; // 合盘由 vn-match.js 接管
+      startSolo();
+    });
+  };
+  const onClose = () => {
+    cancelTimers();
+    cancelChipTimers();
+    cancelIntroAuto();
+    endIntroVideo(false);
+    stopTyping();
+    speaker.stop();
+    lip.setPose('welcome');
+    stage.classList.remove('is-entering', 'is-closed');
+    if (window.BirthSubmit) window.BirthSubmit.invalidate(); // 在途排盘回写作废
+    plan = null;
+  };
+  new MutationObserver(() => {
+    const isOpen = overlay.classList.contains('open');
+    if (isOpen && !wasOpen) onOpen();
+    if (!isOpen && wasOpen) onClose();
+    wasOpen = isOpen;
+  }).observe(overlay, { attributes: true, attributeFilter: ['class'] });
+
+  /* 点击同步栈：解锁 AudioContext + 预加载当前服务台词（service-frame 的捕获监听先换台词） */
+  document.addEventListener('click', e => {
+    const t = e.target.closest && e.target.closest('[data-open-birth]');
+    if (!t) return;
+    lip.unlock();
+    if (t.dataset.birthMode === 'match') {
+      preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261219c'));
+    } else {
+      preloadVoices([...introLines, ...says].map(el => el.dataset.voice).filter(Boolean));
+    }
+  }, true);
+
+  /* 焦点陷阱：Tab 只在弹窗内可见控件间循环 */
+  overlay.addEventListener('keydown', e => {
+    if (e.key !== 'Tab' || !overlay.classList.contains('open')) return;
+    const focusables = [...overlay.querySelectorAll('button, input, select, [tabindex="0"]')]
+      .filter(el => !el.hidden && !el.disabled && el.offsetParent !== null && !el.closest('[hidden]'));
+    if (!focusables.length) return;
+    const first = focusables[0], last = focusables[focusables.length - 1];
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  /* ---------- 排盘结果：点评配音 + 再看一次/返回 ---------- */
   if (result) {
     const sync = () => {
       const ready = !result.hidden && !!result.querySelector('.pillars');
-      box.classList.toggle('is-result', ready);
+      // loading/失败时也保持结果版面，不把表单闪回来
+      box.classList.toggle('is-result', !result.hidden && (ready || !!result.textContent.trim()));
+      if (!ready) return;
+      lip.setPose('welcome');
       const r = result.querySelector('.host-reaction');
-      if (ready && r && !r.dataset.spoken) {
+      if (r && !r.dataset.spoken) {
         r.dataset.spoken = '1';
+        r.setAttribute('aria-live', 'polite');
         speaker.say(r, r.textContent, 'zh-CN');
+      }
+      if (!result.querySelector('.vn-result-actions')) {
+        const actions = document.createElement('div');
+        actions.className = 'vn-result-actions';
+        actions.style.cssText = 'display:flex;gap:8px;margin-top:12px';
+        actions.innerHTML =
+          '<button type="button" data-result-act="again" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b66;background:transparent;color:#f0c775;cursor:pointer">再看一次</button>'
+          + '<button type="button" data-result-act="back" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">返回</button>';
+        result.appendChild(actions);
       }
     };
     new MutationObserver(sync).observe(result, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
+    result.addEventListener('click', e => {
+      const b = e.target.closest && e.target.closest('[data-result-act]');
+      if (!b) return;
+      speaker.stop();
+      if (b.dataset.resultAct === 'again') {
+        if (window.BirthReset) window.BirthReset.reset(null); // 同服务重开：状态干净、直达第一问
+      } else if (window.BirthDialog) window.BirthDialog.close();
+    });
     sync();
   }
 
-  // 给 vn-match.js（合盘两人填表）复用：逐字台词、语音、补全
-  window.VN = { type, finish, stop: stopTyping, speaker, typing: () => typingEl, reduce, buildChips, lip };
+  // 给 vn-match.js / session-reset.js 复用
+  window.VN = {
+    type, finish: finishTyping, stop: stopTyping, speaker, typing: () => typingEl, reduce,
+    buildChips, syncChips, lip,
+    setPose: p => lip.setPose(p), pose: () => pose,
+    unlockAudio: () => lip.unlock(),
+    preloadVoices, setEcho, clearEchoes, echoes: () => new Map(echoes),
+    planFor, setPlan, markSeen, seen: () => new Set(seen),
+    currentLineEl, cancelPending: () => { cancelTimers(); cancelChipTimers(); cancelIntroAuto(); }
+  };
+
+  // P1-10 iOS 键盘兜底：visualViewport 收缩时把弹窗高度贴合可见区，输入框不被键盘盖
+  if (window.visualViewport) {
+    const fitViewport = () => {
+      const o = document.getElementById('birth-overlay');
+      if (!o || !o.classList.contains('open')) return;
+      o.style.height = window.visualViewport.height + 'px';
+      const active = document.activeElement;
+      if (active && o.contains(active) && /INPUT|SELECT|TEXTAREA/.test(active.tagName)) {
+        active.scrollIntoView({ block: 'nearest' });
+      }
+    };
+    window.visualViewport.addEventListener('resize', fitViewport);
+    window.visualViewport.addEventListener('scroll', fitViewport);
+  }
 })();

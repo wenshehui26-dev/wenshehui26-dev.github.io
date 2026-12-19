@@ -11,8 +11,8 @@
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
   const CLIPS = {
-    host: '/assets/video/host_loop_v6.mp4',
-    look: '/assets/video/host_loop_v5.mp4'
+    host: '/assets/video/host_loop_v6.mp4?v=20261219c',
+    look: '/assets/video/host_loop_v5.mp4?v=20261219c'
   };
 
   const wrap = document.createElement('div');

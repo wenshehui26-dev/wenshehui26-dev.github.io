@@ -34,7 +34,7 @@
 @keyframes vn-peek-in {
   0% { opacity: 0; transform: translateY(8%) scale(1.14); }
   45% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 1; transform: translateY(0) scale(1.03); }
 }
 
 /* 开场视频：盖住舞台播推窗转身，播完切回静态图 */
@@ -104,3 +104,67 @@
 
 /* 第一问：日期框在部分手机浏览器里是空白的，上方写明要填什么 */
 .vn-field-hint { display: block; margin: 0 0 8px; color: #ffe9a8; font-size: 13px; line-height: 1.5; }
+
+/* ===== P1 布局修复（2026-12-19 B）：键盘/舞台裁切/箭头/隐私/进度 ===== */
+/* P1-10 键盘：interactive-widget=resizes-content 下布局视口随键盘收缩，
+   弹窗用 dvh 跟随，舞台(flex:1)被压缩、台词框始终贴在键盘上方；
+   输入聚焦时放宽台词框上限并压缩隐私小字，保证输入框+箭头可见。
+   iOS Safari 不支持 interactive-widget，需 JS visualViewport 兜底（见报告接口需求）。 */
+.vn-overlay.open { height: 100vh; height: 100dvh; }
+.vn-overlay .vn-textbox { flex: 0 1 auto; min-height: 0; max-height: 62vh; max-height: 62dvh; }
+.vn-overlay:focus-within .vn-textbox { max-height: 78vh; max-height: 78dvh; }
+.vn-overlay input, .vn-overlay select, .vn-overlay textarea { font-size: 16px; }
+.vn-overlay .vn-input input[type="text"] { width: calc(100% - 60px); } /* 给右下箭头留位，不压输入框 */
+.vn-overlay .vn-input { scroll-margin-bottom: 76px; }
+
+/* P1-12 舞台裁切稳定：host 图(3:4)按舞台宽度锚定高度、顶对齐，
+   台词框高低只改变露出多少身体，脸的位置与大小每一步完全一致；
+   min-height:100% 保证舞台比图高时仍填满不露黑带。呼吸动画带 scale 不露边。 */
+.vn-overlay { --stage-w: min(100vw, 480px); }
+.vn-overlay .vn-stage { flex: 1 1 auto; min-height: 30dvh; background: #0a1226; }
+.vn-overlay .vn-host {
+  inset: 0 auto auto 0; width: 100%;
+  height: calc(var(--stage-w) * 4 / 3); min-height: 100%;
+  object-fit: cover; object-position: center 12%;
+  transform-origin: 50% 30%;
+}
+/* 开场视频(9:16)同理锚定：cover 填满舞台宽、无黑边，脸位不随台词框跳 */
+.vn-overlay .vn-intro-video {
+  inset: 0 auto auto 0; width: 100%;
+  height: calc(var(--stage-w) * 16 / 9); min-height: 100%;
+  object-fit: cover; object-position: center 10%;
+}
+/* 舞台底部渐变融入台词框，消除生日问等步骤的人物图/对话框间黑带 */
+.vn-overlay .vn-stage::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 72px; z-index: 2;
+  background: linear-gradient(180deg, transparent, #0d1220);
+  pointer-events: none;
+}
+/* 结果页：台词框上限收紧，舞台保留可见高度，脸位与提问时一致 */
+.vn-overlay .vn-textbox.is-result, .vn-overlay .vn-textbox.is-match-result { max-height: 60vh; max-height: 60dvh; }
+.vn-textbox.is-result .chart-result, .vn-textbox.is-match-result .vm-result { max-height: 48vh; max-height: 48dvh; }
+
+/* P1-14 箭头钉死台词框右下角（开场/提问同一位置，不再随台词高度跳）；
+   隐私小字右侧留出箭头位、字号行高收敛，不改文案 */
+.vn-overlay .vn-intro { position: static; min-height: 56px; padding-right: 60px; }
+.vn-overlay .vn-intro-next {
+  right: 18px; bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+}
+.vn-overlay .vn-intro::before { left: 6px; top: 6px; }
+.vn-overlay .vn-intro::after { right: 6px; bottom: 6px; }
+.vn-overlay .privacy-hint {
+  margin-top: 8px; padding-right: 64px; min-height: 46px;
+  text-align: left; font-size: 10.5px; line-height: 1.45;
+}
+.vn-overlay:focus-within .privacy-hint { min-height: 0; }
+
+/* 进度条累积点亮：已完成步加 .done（JS 约定类名，兼容现有 .is-done），当前步 .is-active 拉长 */
+.vn-progress i, .dialog-progress i { height: 4px; border-radius: 3px; background: #ffffff2e; }
+.vn-progress i.done, .vn-progress i.is-done,
+.dialog-progress i.done, .dialog-progress i.is-done {
+  background: linear-gradient(90deg, #c98a2e, var(--gold)); opacity: .75;
+}
+.vn-progress i.is-active, .dialog-progress i.is-active {
+  width: 26px; background: var(--gold); opacity: 1;
+  box-shadow: 0 0 8px #ffd23088;
+}

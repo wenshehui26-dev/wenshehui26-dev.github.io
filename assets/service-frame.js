@@ -46,19 +46,20 @@
     + '<ul class="svc-fit"></ul>'
     + '<div class="svc-get"><strong>现在你会得到</strong><ul></ul><small class="svc-note"></small></div></div>'
     + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button>'
-    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项仅本次使用、不保存到服务器，刷新即清除。合盘除外。仅供自我探索参考。</small></div>';
+    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项仅本次使用、不保存到服务器、不写入浏览器存储，刷新即清除。合盘除外。仅供自我探索参考。</small></div>';
   document.body.appendChild(page);
   const $ = s => page.querySelector(s);
   const cta = $('.svc-cta');
 
   let curKey = null;
+  let svcPushed = false; // 本页条目是否由我们 push（返回首页时算 history 深度）
   const birthOpen = () => { const o = document.getElementById('birth-overlay'); return !!(o && o.classList.contains('open')); };
 
   const fill = key => {
     const s = SERVICES[key];
     curKey = key;
     page.style.setProperty('--acc', s.acc);
-    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}')`);
+    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}?v=20261219c')`);
     page.dataset.key = key;
     $('.svc-tag').textContent = s.tag;
     $('#svc-title').textContent = s.title;
@@ -70,7 +71,7 @@
     (s.mode === 'match' ? MATCH_GET : key === 'bazi' ? SOLO_GET.concat(EXTRA.bazi ? [EXTRA.bazi.get] : []) : (EXTRA[key] ? [EXTRA[key].get, BASE_FOLDED] : SOLO_GET)).forEach(t => { const li = document.createElement('li'); li.textContent = t; get.appendChild(li); });
     $('.svc-note').textContent = s.mode === 'match'
       ? '两个人各填一次出生资料，对照结果由固定规则计算，不调用 AI。'
-      : EXTRA[key] ? `依据：${EXTRA[key].basis}。由固定规则推出，不调用 AI，仅供自我探索参考。` : '';
+      : EXTRA[key] ? `依据：${EXTRA[key].basis}。命盘由规则排定，解读由 AI 生成，仅供自我探索参考。` : '';
     cta.textContent = s.cta || '开始分析';
     if (s.mode === 'match') cta.dataset.birthMode = 'match'; else delete cta.dataset.birthMode;
     $('.svc-body').scrollTop = 0;
@@ -88,11 +89,13 @@
     document.body.classList.remove('svc-open');
     delete document.body.dataset.service;
     curKey = null;
+    svcPushed = false;
   };
   const open = key => {
     if (!SERVICES[key]) return;
     show(key);
     history.pushState({ svc: key }, '', '#s-' + key);
+    svcPushed = true;
   };
   const close = () => {
     if (page.hidden) return;
@@ -118,13 +121,15 @@
      答案只放表单变量（页面内存），经 ai-reading.js 的 notes 通道发给 AI；合盘不走单人表单，不出现此问。
      首页直接排盘与八字/运势/平衡用「挂心的事」组。 */
   const SITUATION = {
-    heart:   { services: ['heart', 'timing'], line: '再多问一句喔，你现在感情上是什么状态呀？说不说都没关系，知道了我能看得更贴你一点。', voice: '/assets/voice/q-situation-heart.mp3', options: ['单身', '暧昧中', '恋爱中', '已婚', '刚分开不久', '先不说'] },
-    work:    { services: ['career', 'path', 'wealth'], line: '再多问一句喔，你现在工作上是什么状态呀？不用细说，选个大概的就行。', voice: '/assets/voice/q-situation-work.mp3', options: ['上班中', '创业做生意', '自由职业', '待业或转行中', '还在读书', '先不说'] },
-    concern: { services: [], line: '最后聊一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。', voice: '/assets/voice/q-situation-concern.mp3', options: ['事业', '感情', '家人', '钱', '还没想清楚', '先不说'] }
+    heart:   { services: ['heart', 'timing'], line: '再多问一句喔，你现在感情上是什么状态呀？说不说都没关系，知道了我能看得更贴你一点。', voice: '/assets/voice/q-situation-heart.mp3?v=20261219c', options: ['单身', '暧昧中', '恋爱中', '已婚', '刚分开不久', '先不说'] },
+    work:    { services: ['career', 'path', 'wealth'], line: '再多问一句喔，你现在工作上是什么状态呀？不用细说，选个大概的就行。', voice: '/assets/voice/q-situation-work.mp3?v=20261219c', options: ['上班中', '创业做生意', '自由职业', '待业或转行中', '还在读书', '先不说'] },
+    concern: { services: [], line: '再多问一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。', voice: '/assets/voice/q-situation-concern.mp3?v=20261219c', options: ['事业', '感情', '家人', '钱', '还没想清楚', '先不说'] }
   };
   const situationOf = key => Object.keys(SITUATION).find(g => SITUATION[g].services.includes(key)) || 'concern';
   let voiceBase = null;
+  let appliedKey = undefined; // 最近一次 applyVoice 的服务（null=通用/八字）
   const applyVoice = key => {
+    appliedKey = key || null;
     const introLines = [...document.querySelectorAll('#vn-intro .vn-intro-line')];
     const says = [...document.querySelectorAll('#birth-form .vn-say')];
     const titleEl = document.getElementById('birth-title');
@@ -138,7 +143,7 @@
     const v = VOICE[key];
     // 录音显式绑定每句台词（data-voice-key / data-intro），不按序号配，插入新问题不会错位；
     // 服务专属台词换 svc-<服务>-… 录音，其余恢复各自原绑定的录音
-    introLines.forEach(l => { const base = voiceBase.intro[l.dataset.intro]; const mine = v && v.intro[l.dataset.intro]; const t = mine || base.text; l.dataset.full = t; l.textContent = t; if (mine) { l.dataset.voice = '/assets/voice/svc-' + key + '-intro-' + l.dataset.intro + '.mp3'; l.removeAttribute('data-no-voice'); } else if (base.voice) { l.dataset.voice = base.voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); } });
+    introLines.forEach(l => { const base = voiceBase.intro[l.dataset.intro]; const mine = v && v.intro[l.dataset.intro]; const t = mine || base.text; l.dataset.full = t; l.textContent = t; if (mine) { l.dataset.voice = '/assets/voice/svc-' + key + '-intro-' + l.dataset.intro + '.mp3?v=20261219c'; l.removeAttribute('data-no-voice'); } else if (base.voice) { l.dataset.voice = base.voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); } });
     const sit = SITUATION[situationOf(key)];
     says.forEach(l => {
       const k = l.dataset.voiceKey, base = voiceBase.say[k];
@@ -149,22 +154,28 @@
       if (voice) { l.dataset.voice = voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); }
       if (l.classList.contains('is-done') || !l.textContent) l.textContent = t;
       if (k === 'situation') {
+        // 显示/配音不一致标注（concern 组）：只改显示，录音未重录
+        if (sit.voiceMismatch) l.dataset.voiceMismatch = sit.voiceMismatch; else delete l.dataset.voiceMismatch;
         const step = l.closest('.dialog-step'), sel = step && step.querySelector('select[name="situation"]');
         if (sel) {
+          const prev = sel.value; // 处境答案不静默重置：同组/新组里还有这个选项就保留
           sel.innerHTML = '';
           sit.options.forEach(o => { const opt = document.createElement('option'); opt.textContent = o; if (o === '先不说') opt.selected = true; sel.appendChild(opt); });
-          sel.value = '先不说';   // 默认跳过：直接点继续也不会误选第一项；重置表单也回到「先不说」
-          step.querySelectorAll('.is-picked').forEach(c => c.classList.remove('is-picked'));
+          sel.value = sit.options.includes(prev) ? prev : '先不说'; // 默认跳过；重置表单也回到「先不说」
           if (window.VN && window.VN.buildChips) window.VN.buildChips(step);
         }
       }
     });
     if (titleEl) titleEl.textContent = v ? '开始' + v.title : voiceBase.title;
+    // 给对话状态机：本服务开场句号 + 需预加载的录音清单
+    const voices = [...document.querySelectorAll('#vn-intro .vn-intro-line[data-voice], #birth-form .vn-say[data-voice]')]
+      .map(el => el.dataset.voice).filter(Boolean);
+    return { key: appliedKey, introSeq: [1, 3, 4], voices: [...new Set(voices)] };
   };
   // 在页面自己的"打开出生资料"之前换台词：服务页里的按钮用该服务，其余入口用通用台词
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-open-birth]');
-    if (!t) return;
+    if (!t || t.dataset.birthMode === 'match') return; // 合盘标题/隐私由 vn-match.js 管
     applyVoice(page.contains(t) ? curKey : null);
   }, true);
 
@@ -183,8 +194,13 @@
   page.querySelector('.svc-back').addEventListener('click', close);
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !page.hidden && !birthOpen()) close(); });
   addEventListener('popstate', e => {
+    if (window.BirthDialog && window.BirthDialog.goingHome()) {
+      hide(); window.BirthDialog.clearGoingHome(); return; // 返回首页：服务页不复活
+    }
     const k = e.state && e.state.svc;
-    if (k && SERVICES[k]) show(k); else if (!page.hidden) hide();
+    if (k && SERVICES[k]) show(k); // 含从弹窗返回：只关弹窗，服务页保留（site.js 关弹窗）
+    else if (!page.hidden && (!birthOpen() || (window.BirthDialog && window.BirthDialog.goingHome()))) hide();
+    // 弹窗还开着且退到无 svc 条目时不抽服务页，等弹窗关闭路径处理
   });
 
   /* ---------- 视差：指针带动顶图和字符（直接写样式，不用 rAF） ---------- */
@@ -198,5 +214,11 @@
   const m = /^#s-([a-z]+)$/.exec(location.hash);
   if (m && SERVICES[m[1]]) { show(m[1]); history.replaceState({ svc: m[1] }, '', location.hash); }
 
-  window.ServiceFrame = { open, close, SERVICES, BY_TITLE };
+  window.ServiceFrame = {
+    open, close, SERVICES, BY_TITLE, applyVoice,
+    currentKey: () => curKey,
+    appliedKey: () => appliedKey,
+    hidePage: hide,
+    historyDepth: () => (svcPushed ? 1 : 0)
+  };
 })();

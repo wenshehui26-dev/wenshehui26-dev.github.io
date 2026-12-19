@@ -64,3 +64,17 @@ body.svc-open { overflow: hidden; }
   .svc-page, .svc-glyph { animation: none; }
   .svc-photo { transition: none; }
 }
+
+/* ===== P1 布局修复（2026-12-19 B）：服务页顶图脸完整 ===== */
+/* P1-13 顶图加高（9:16 图可见高度约 41%->56%）、取景上移锁脸位（脸约在原图 18%-40%），
+   底部渐变推迟到 62% 之后，下巴不被吞；大字图标缩小少压图 */
+.svc-art { flex-basis: clamp(300px, 46dvh, 420px); }
+.svc-photo { inset: -3% -2%; background-position: center 8%; scale: 1.03; }
+.svc-art::after {
+  background: linear-gradient(180deg, #10182859 0, #10182800 26%, #10182800 68%, #101828d9 94%, #101828 100%);
+}
+.svc-glyph { font-size: 64px; right: 18px; bottom: 10px; opacity: .85; }
+@media (max-height: 700px) {
+  .svc-art { flex-basis: 240px; }
+  .svc-glyph { font-size: 52px; }
+}

@@ -2,7 +2,7 @@
    /use-bazi 扣一次免费额度并拿一次性通行证 → /v1/messages 让 Claude 生成 → 失败时 /refund-grant 退回额度。
    后端、额度、提示词都沿用老版；新老两边共用浏览器里的 yzg_uid / yzg_utk，是同一个账号。
    发给 AI 的是排盘结果字段（四柱、十神、藏干、长生、纳音、空亡、大运，不含姓名），
-   加上用户选的处境选项（感情/工作状态、最近挂心的事，可跳过；只放页面内存，不写本地存储）。
+   加上用户选的处境选项（感情/工作状态、最近挂心的事，可跳过；只放页面内存，不写本地存储、也不进深批缓存键）。
    付费：基础解读用完后 ¥9.9 一次；完整深批 ¥19.9（积分），弹窗付款沿用老版 /create-order、/order-status 和同一批收款码，结果存在本机浏览器。
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
@@ -15,14 +15,14 @@
 
   /* 其他单人服务：各自的解读重点和栏目。提示词里的输出格式由 fields 生成；额度和后端与八字相同（合计免费 1 次）。 */
   const SERVICES = {
-    career:  { name: '事业方向分析', focus: '适合发挥的方向与步调：天赋优势、适合的行业与角色、工作节奏、近期事业节点',
+    career:  { name: '事业方向分析', focus: '适合发挥的方向与步调：天赋优势、适合的行业与角色、工作节奏、近期事业节奏',
       fields: [['strengths', '天赋优势', '✦', '职场优势60字内'], ['directions', '适合方向', '🏛', '给出2-3个具体行业或角色方向，80字内'], ['rhythm', '工作节奏', '⚖', '适合的工作方式与团队角色，60字内'], ['cautions', '需要留意', '⚠', '事业上容易踩的坑，60字内'], ['timing', '近年节点', '⟳', '结合大运说明近几年的事业节奏，60字内']] },
     year:    { name: '今年运势指引', year: true, focus: '整理今年的机会、提醒与选择',
       fields: [['overview', '今年总览', '✦', '今年整体气氛，80字内'], ['opportunities', '机会所在', '☀', '今年适合主动争取的方面，80字内'], ['cautions', '需要留意', '⚠', '今年容易出状况的地方，80字内'], ['areas', '事业·财·感情', '🧭', '三方面各一句，100字内'], ['nextyear', '明年预告', '⟳', '明年整体走向的提示，60字内']] },
     heart:   { name: '感情命盘', focus: '你在关系中的需要与魅力：感情特质、吸引力、相处模式、容易反复的困扰',
       fields: [['style', '感情特质', '♡', '你在亲密关系里的底色，80字内'], ['charm', '你的魅力', '✦', '别人容易被你吸引的地方，60字内'], ['pattern', '相处模式与困扰', '◈', '容易反复出现的相处模式，只说性格互动规律，不编造具体事件，80字内'], ['partner', '适合的相处对象', '⚖', '什么样的相处方式对你更舒服，60字内']] },
     timing:  { name: '缘分时机', year: true, focus: '人际缘分与情感流动：桃花、缘分节奏、缘分较活跃的阶段',
-      fields: [['flow', '缘分特质', '♡', '你的人际与情感流动方式，80字内'], ['peach', '桃花与人际', '✿', '桃花和人缘的特点，60字内'], ['windows', '缘分时机', '⟳', '结合大运流年说明哪些阶段缘分较活跃，只写年份范围，不要给出精确日期，80字内'], ['tips', '相处建议', '✦', '让缘分更顺的做法，60字内']] },
+      fields: [['flow', '缘分特质', '♡', '你的人际与情感流动方式，80字内'], ['peach', '桃花与人际', '✿', '桃花和人缘的特点，60字内'], ['windows', '缘分时机', '⟳', '结合大运流年说明哪些人生阶段缘分较活跃，只说阶段特征，不点具体年份或日期，80字内'], ['tips', '相处建议', '✦', '让缘分更顺的做法，60字内']] },
     wealth:  { name: '财富节奏', year: true, focus: '你的资源与累积方式：财富特质、适合的积累方式、容易漏财之处。只做命理角度的自我探索，不构成投资建议',
       fields: [['style', '财富特质', '💰', '你与金钱的关系，80字内'], ['path', '适合的积累方式', '🧭', '更适合稳健积累还是多元尝试，80字内'], ['risk', '容易漏财的地方', '⚠', '60字内'], ['timing', '财运节奏', '⟳', '结合大运说明近几年的节奏，60字内']] },
     path:    { name: '职涯命盘', focus: '从性格优势出发，整理人生下一步',
@@ -157,7 +157,7 @@
     + '<ul><li>流年详批 · 今年的阶段节奏</li><li>贵人方位 · 你的专属助运方向</li><li>人生转折阶段 · 特征与信号</li><li>感情细节 · 相处模式与对象特征</li><li>财富模式 · 适合你的积累方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
     + '<button type="button" class="ai-unlock" data-deep>' + DEEP_LABEL + '</button>'
-    + '<small>一次性付费，生成后保存在本机浏览器；换设备或清除浏览器数据后无法找回。</small>'
+    + '<small>一次性付费，生成后按命盘保存在本机浏览器，同一命盘再次查看不重复收费；换设备或清除浏览器数据后无法找回。</small>'
     + '<div class="ai-deep" data-deep-out hidden></div></div>';
   function showServiceReading(card, r, svc) {
     setCard(card,
@@ -205,7 +205,7 @@
     const el = payUI(), q = s => el.querySelector(s);
     q('.ai-pay-title').textContent = title; q('.ai-pay-sub').textContent = sub || ''; q('.ai-pay-tip').textContent = tip || '';
     const img = q('.ai-pay-qr');
-    if (qr) { img.onerror = () => { q('.ai-pay-tip').textContent = '收款码图片没有加载出来，请关闭后刷新页面重试。'; }; img.src = QR_BASE + qr; img.style.display = 'block'; }
+    if (qr) { img.onerror = () => { q('.ai-pay-tip').textContent = '收款码图片没有加载出来，请关闭后刷新页面重试。'; }; img.src = QR_BASE + qr + '?v=20261219c'; img.style.display = 'block'; }
     else { img.style.display = 'none'; }
     const b = q('.ai-pay-btn');
     if (btn) { b.hidden = false; b.textContent = btn.text; b.onclick = btn.fn; } else { b.hidden = true; b.onclick = null; }
@@ -254,12 +254,27 @@
   }
 
   /* ---------- 完整深批：用积分换一次性通行证 → 生成 → 保存在本机 ---------- */
-  const DEEP_SECS = [['core_secret', '命局核心秘密', '✦'], ['personality_deep', '性格深度剖析', '◈'], ['career_detail', '事业详批', '◆'], ['wealth_detail', '财运详批', '◇'], ['love_detail', '感情详批', '♡'], ['year_forecast', '今年运势', '◎'], ['turning_points', '命中转折点', '▷'], ['action_advice', '行动建议', '★']];
-  // 缓存键含处境答案的哈希（换答案不命中旧缓存），但不把答案原文写进 localStorage
-  const sitHash = ctx => { const t = (ctx.situationGroup || '') + ':' + (!ctx.situation || ctx.situation === '先不说' ? '' : ctx.situation); let h = 0; for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) >>> 0; return 's' + h.toString(36); };
-  const deepKey = (pd, ctx) => 'yzg_deep:' + [((pd.bazi_info || {}).bazi || []).join(''), ctx.gender || '', ctx.hourUnknown ? 'h0' : 'h1', sitHash(ctx)].join('|');
+  const DEEP_SECS = [['core_secret', '命局核心秘密', '✦'], ['personality_deep', '性格深度剖析', '◈'], ['career_detail', '事业详批', '◆'], ['wealth_detail', '财运详批', '◇'], ['love_detail', '感情详批', '♡'], ['year_forecast', '今年运势', '◎'], ['turning_points', '人生转折阶段', '▷'], ['action_advice', '行动建议', '★']];
+  /* 深批缓存键只含命盘本身（四柱、性别、时辰是否已知），不含处境答案或其哈希：
+     处境选项只有几个，哈希可枚举反推，不能落盘。同一命盘换处境答案再看，
+     直接显示已付费的深批、不重复收费（深批文字可能受当时处境选项影响，隐私页已说明）。 */
+  const deepKey = (pd, ctx) => 'yzg_deep:' + [((pd.bazi_info || {}).bazi || []).join(''), ctx.gender || '', ctx.hourUnknown ? 'h0' : 'h1'].join('|');
+  const lsRemove = k => { try { localStorage.removeItem(k); } catch (_) {} };
   const loadDeep = k => { try { const v = JSON.parse(lsGet(k) || 'null'); return v && (v.d || v.raw) ? v : null; } catch (_) { return null; } };
   const saveDeep = (k, v) => lsSet(k, JSON.stringify(v));
+  /* 旧版缓存键末尾拼了处境哈希（|s<哈希>）：加载时迁移到新键并删旧键，
+     已付费内容不丢，哈希也不再留在本机。同一命盘有多份旧缓存时保留先遇到的那份。 */
+  (function migrateDeepKeys() {
+    try {
+      const legacy = [];
+      for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && /^yzg_deep:.*\|s[0-9a-z]+$/.test(k)) legacy.push(k); }
+      legacy.forEach(k => {
+        const base = k.replace(/\|s[0-9a-z]+$/, '');
+        if (!lsGet(base)) { const v = lsGet(k); if (v) lsSet(base, v); }
+        lsRemove(k);
+      });
+    } catch (_) {}
+  })();
   function renderDeep(out, v) {
     let html = '';
     if (v.d) {
@@ -338,7 +353,7 @@
       } catch (e) { out.hidden = false; out.innerHTML = '<p class="ai-note">' + esc(e && e.message ? e.message : '网络不稳，请重试') + '</p>'; return restore(); }
       out.hidden = false;
       out.innerHTML = '<p class="ai-loading"><i></i><span data-step>分析命局深层结构…</span></p>';
-      const steps = ['分析命局深层结构…', '推算流年关键节点…', '解读感情财运密码…', '生成完整深批报告…'];
+      const steps = ['分析命局深层结构…', '梳理大运流年阶段…', '解读感情与财富模式…', '生成完整深批报告…'];
       let n = 0; const stepEl = out.querySelector('[data-step]');
       const timer = setInterval(() => { n = (n + 1) % steps.length; if (stepEl) stepEl.textContent = steps[n]; }, 2500);
       try {

@@ -47,7 +47,7 @@ body:not([data-birth-mode="match"]) #match-result { display: none !important; }
   .vn-overlay .vn-chip { min-height: 38px; padding: 4px; border-radius: 18px; }
   .vn-overlay .vn-chip b { font-size: 13px; }
   .vn-overlay .vn-chip small { font-size: 9px; }
-  .vn-overlay .vn-host, .vn-overlay .vn-clip { object-position: center 30%; }
+  .vn-overlay .vn-host, .vn-overlay .vn-clip { object-position: center 12%; }
   .vn-overlay .vn-textbox { padding-top: 14px; }
   .vn-overlay .vn-say { min-height: 0; margin-bottom: 10px; }
 }
