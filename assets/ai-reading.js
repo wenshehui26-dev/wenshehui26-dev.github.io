@@ -154,7 +154,7 @@
   function sec(icon, title, text) { return '<div class="ai-sec"><b>' + icon + ' ' + title + '</b><p>' + esc(text || '—') + '</p></div>'; }
   const DEEP_LABEL = '解锁完整深批 · ¥19.9';
   const LOCK = r => '<div class="ai-lock"><div class="ai-lock-t">🔒 完整命局深批</div>'
-    + '<ul><li>流年详批 · 今年每月关键时机</li><li>贵人方位 · 你的专属助运方向</li><li>命中转折点 · 具体年份与信号</li><li>感情细节 · 姻缘时机与对象特征</li><li>财富密码 · 最适合你的赚钱方式</li></ul>'
+    + '<ul><li>流年详批 · 今年的阶段节奏</li><li>贵人方位 · 你的专属助运方向</li><li>人生转折阶段 · 特征与信号</li><li>感情细节 · 相处模式与对象特征</li><li>财富模式 · 适合你的积累方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
     + '<button type="button" class="ai-unlock" data-deep>' + DEEP_LABEL + '</button>'
     + '<small>一次性付费，生成后保存在本机浏览器；换设备或清除浏览器数据后无法找回。</small>'

@@ -37,6 +37,9 @@
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+/* 开场视频：盖住舞台播推窗转身，播完切回静态图 */
+.vn-intro-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: top center; z-index: 2; background: #05070c; }
+
 /* 右上角：语音开关 */
 .vn-sound {
   position: absolute; top: calc(env(safe-area-inset-top, 0px) + 12px); right: 56px; z-index: 5;

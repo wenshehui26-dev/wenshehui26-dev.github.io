@@ -38,9 +38,9 @@
       this.raf = this.timer = 0; this.level = 0;
       if (hostImg && !this.inReadingPose()) { this.frame = 0; hostImg.src = MOUTH[0]; }
     },
-    startTimer() { // Analyser 不可用/浏览器朗读时：140ms 循环三帧
+    startTimer() { // Analyser 不可用/浏览器朗读时：120ms 循环三帧
       let i = 0;
-      this.timer = setInterval(() => { i = (i + 1) % 3; this.set(i); }, 140);
+      this.timer = setInterval(() => { i = (i + 1) % 3; this.set(i); }, 120);
     },
     start(audio) {
       this.restore();
@@ -59,10 +59,10 @@
           let sum = 0;
           for (let i = 0; i < buf.length; i++) { const v = (buf[i] - 128) / 128; sum += v * v; }
           const rms = Math.sqrt(sum / buf.length);
-          this.level = this.level * 0.6 + rms * 0.4; // 平滑
+          this.level = this.level * 0.35 + rms * 0.65; // 平滑（弱平滑，嘴型跟得上音节）
           const now = performance.now();
-          if (now - this.lastAt >= 90) { // 最短帧时长防抖
-            this.set(this.level < 0.03 ? 0 : this.level < 0.09 ? 1 : 2);
+          if (now - this.lastAt >= 70) { // 最短帧时长防抖
+            this.set(this.level < 0.012 ? 0 : this.level < 0.04 ? 1 : 2); // 低阈值：小声也张嘴，肉眼可见
             this.lastAt = now;
           }
           this.raf = requestAnimationFrame(tick);
@@ -173,25 +173,63 @@
     return st && st.querySelector('.vn-say');
   };
 
+  /* ---------- 开场视频：弹窗打开先播 host-intro（推窗转身），播完/跳过/失败再进开场白 ---------- */
+  const introVideo = document.createElement('video');
+  introVideo.className = 'vn-intro-video';
+  introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
+  introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
+  introVideo.preload = 'auto';
+  introVideo.src = '/assets/video/host-intro.mp4';
+  introVideo.hidden = true;
+  stage.appendChild(introVideo);
+  let videoPlaying = false, videoDone = null;
+  const endIntroVideo = () => {
+    if (!videoPlaying) return;
+    videoPlaying = false;
+    introVideo.pause();
+    introVideo.hidden = true;
+    stage.classList.remove('has-intro-video');
+    const done = videoDone; videoDone = null;
+    if (done) done();
+  };
+  const playIntroVideo = done => {
+    if (reduce) { done(); return; }
+    videoPlaying = true; videoDone = done;
+    introVideo.hidden = false;
+    stage.classList.add('has-intro-video');
+    try { introVideo.currentTime = 0; } catch (e) { /* 未加载时忽略 */ }
+    const p = introVideo.play();
+    if (p && p.catch) p.catch(() => endIntroVideo()); // 自动播放被拦/加载失败 → 降级静态图
+  };
+  introVideo.addEventListener('ended', endIntroVideo);
+  introVideo.addEventListener('error', endIntroVideo);
+  stage.addEventListener('click', () => { if (videoPlaying) endIntroVideo(); }); // 点舞台跳过
+  const skipBtn = overlay.querySelector('[data-skip-intro]');
+  if (skipBtn) skipBtn.addEventListener('click', () => { videoDone = null; endIntroVideo(); }, true);
+
   const onOpen = () => {
     if (document.body.dataset.birthMode === 'match') return; // 合盘模式由 vn-match.js 接管
     if (!intro.hidden) {
       const line = introLines.find(l => !l.hidden);
-      if (!reduce) {
-        stage.classList.add('is-entering', 'is-closed');
-        clearTimeout(gateTimer);
-        gateTimer = setTimeout(() => stage.classList.remove('is-closed'), GATE_OPEN_MS);
-        readyAt = performance.now() + GATE_READY_MS;
-      } else {
-        readyAt = performance.now();
-      }
-      if (line) type(line, readyAt - performance.now());
+      const begin = () => {
+        if (!reduce) {
+          stage.classList.add('is-entering', 'is-closed');
+          clearTimeout(gateTimer);
+          gateTimer = setTimeout(() => stage.classList.remove('is-closed'), GATE_OPEN_MS);
+          readyAt = performance.now() + GATE_READY_MS;
+        } else {
+          readyAt = performance.now();
+        }
+        if (line && !intro.hidden) type(line, readyAt - performance.now());
+      };
+      playIntroVideo(begin);
     } else {
       const say = visibleStepSay();
       if (say && !say.classList.contains('is-done')) type(say, 300);
     }
   };
   const onClose = () => {
+    videoDone = null; endIntroVideo();
     clearTimeout(gateTimer);
     stopTyping();
     speaker.stop();
