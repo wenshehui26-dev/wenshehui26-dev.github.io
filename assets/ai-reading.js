@@ -6,7 +6,7 @@
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
   const API = 'https://api.yizhige.top';
-  const QR_BASE = 'https://wenshehui26-dev.github.io/bazi/';   // 和老版同一批收款码图片（qr_990.png / qr_1990.png）
+  const QR_BASE = '/assets/';   // 收款码图片已迁入本站仓库 assets/（qr_990.png / qr_1990.png），不再依赖老版 bazi 仓库
   const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png' };
   const HOURS = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
   const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。';
