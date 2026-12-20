@@ -265,3 +265,14 @@
   .tl-plaque { top: 24vh; }
   .tp-hint { bottom: max(10px, 1.6vh); }
 }
+
+/* 2.5D 加强：暗角、地面反光、灯笼光晕、纵深雾 */
+.temple-world::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 42%, transparent 46%, #000000b8 100%),
+              linear-gradient(180deg, #00000066, transparent 26%, transparent 72%, #00000099); }
+.tl-floor { box-shadow: inset 0 calc(var(--u) * 6) calc(var(--u) * 12) #ff9a4a22; }
+.tl-lantern .lb { box-shadow: 0 0 calc(var(--u) * 9) #ff5a2a99, 0 0 calc(var(--u) * 20) #ff8a3c55; }
+.tl-plaque span { text-shadow: 0 0 calc(var(--u) * 3) #f0c775aa; }
+.tl-wall { filter: brightness(.82) saturate(1.1); }
+.tl-pillar { filter: drop-shadow(calc(var(--u) * 1.2) 0 calc(var(--u) * 2) #000a); }
+.moon svg { filter: drop-shadow(0 calc(var(--u) * 2.2) calc(var(--u) * 1.6) #000c); }
