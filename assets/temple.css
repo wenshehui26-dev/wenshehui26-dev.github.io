@@ -276,3 +276,4 @@
 .tl-wall { filter: brightness(.82) saturate(1.1); }
 .tl-pillar { filter: drop-shadow(calc(var(--u) * 1.2) 0 calc(var(--u) * 2) #000a); }
 .moon svg { filter: drop-shadow(0 calc(var(--u) * 2.2) calc(var(--u) * 1.6) #000c); }
+.tp-intro { background: linear-gradient(180deg, #0d080566, #0d0805cc), url('/assets/cards/temple-host.jpg') center 22% / cover no-repeat; }
