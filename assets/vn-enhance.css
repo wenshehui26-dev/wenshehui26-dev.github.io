@@ -84,7 +84,9 @@
 }
 .vn-chip b { font-weight: 600; font-size: 15px; }
 .vn-chip small { color: #ffffff88; font-size: 10px; }
-.vn-chip:hover, .vn-chip:focus-visible { background: rgba(255, 210, 48, .16); border-color: var(--gold); outline: none; }
+@media (hover: hover) { .vn-chip:hover { background: rgba(255, 210, 48, .16); border-color: var(--gold); } }
+.vn-chip:focus-visible { background: rgba(255, 210, 48, .16); border-color: var(--gold); outline: none; }
+.vn-chip, .vn-next, .vn-prev, .vn-intro-line { touch-action: manipulation; }
 .vn-chip:active { transform: scale(.95); }
 .vn-chip.is-picked { background: var(--gold); color: #2a1a05; border-color: var(--gold); }
 .vn-chip.is-picked small { color: #2a1a05aa; }
