@@ -277,3 +277,9 @@
 .tl-pillar { filter: drop-shadow(calc(var(--u) * 1.2) 0 calc(var(--u) * 2) #000a); }
 .moon svg { filter: drop-shadow(0 calc(var(--u) * 2.2) calc(var(--u) * 1.6) #000c); }
 .tp-intro { background: linear-gradient(180deg, #0d080566, #0d0805cc), url('/assets/cards/temple-host.jpg') center 22% / cover no-repeat; }
+
+/* 用生成图作庙宇底景，CSS 分层只留光效与筊杯 */
+.temple-world { background: linear-gradient(180deg, #0d080544, #0d0805aa), url('/assets/cards/temple-host.jpg') center 18% / cover no-repeat; }
+.tl-wall, .tl-beam, .tl-pillar, .tl-altar, .tl-burner, .tl-candle { opacity: .0; }
+.tp-btn { position: relative; z-index: 5; pointer-events: auto; }
+.tp-intro { z-index: 4; }
