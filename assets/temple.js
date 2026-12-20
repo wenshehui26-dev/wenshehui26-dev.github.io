@@ -25,7 +25,10 @@
   };
 
   /* ---------- 状态 ---------- */
-  let phase = 'intro';   // intro → ask → incense → ready ⇄ charging → throwing → showing → (ready | done)
+  /* 内联兜底可能在 temple.js 加载前已把用户送进提问页：接管时同步内部状态，
+     否则 phase 仍是 intro，上香按钮会被 phase 守卫挡死 */
+  let phase = body.dataset.phase === 'ask' ? 'ask' : 'intro';   // intro → ask → incense → ready ⇄ charging → throwing → showing → (ready | done)
+  if (phase === 'ask') { el.intro.hidden = true; el.intro.style.display = 'none'; el.ask.hidden = false; }
   let question = '';
   const results = [];    // 'sheng' | 'xiao' | 'yin'
   const setPhase = p => { phase = p; body.dataset.phase = p; render(); };

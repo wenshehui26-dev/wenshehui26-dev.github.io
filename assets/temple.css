@@ -179,6 +179,8 @@
   transition: opacity .9s ease;
 }
 .tp-intro.is-out { opacity: 0; pointer-events: none; }
+/* display:flex 会盖掉 UA 的 [hidden]{display:none}，兜底脚本 hidden 后首屏仍盖住提问卡 */
+.temple-page [hidden] { display: none !important; }
 .tp-kicker { margin: 0 0 14px; color: #c9b492; font: 12px/1.6 sans-serif; letter-spacing: .4em; }
 .tp-title {
   margin: 0; font-size: clamp(110px, 24vw, 250px); font-weight: 900; line-height: 1; letter-spacing: .06em; padding-left: .06em;
