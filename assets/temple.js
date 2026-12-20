@@ -97,7 +97,7 @@
 
   /* ---------- 入庙 → 提问 → 上香 ---------- */
   $('tp-enter').addEventListener('click', async () => {
-    sound.ensure(); sound.bell(520, .14);
+    try { sound.ensure(); sound.bell(520, .14); } catch (_) {}
     el.intro.classList.add('is-out');
     setPhase('ask');
     await wait(900);
