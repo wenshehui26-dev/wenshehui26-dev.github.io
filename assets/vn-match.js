@@ -516,6 +516,19 @@
       box.classList.remove('is-match-result');
       result.hidden = true; result.innerHTML = '';
       show(0);
+    } else if (act === 'report') {
+      const btn = b, box2 = result.querySelector('.vm-report');
+      const key = 'yzg_match:' + [lastA, lastB].join('|');
+      let cached = null; try { cached = localStorage.getItem(key); } catch (_) {}
+      const show = t => { box2.hidden = false; box2.innerHTML = String(t).split(/\n+/).filter(Boolean).map(x => '<p>' + esc(x) + '</p>').join(''); btn.hidden = true; };
+      if (cached) { show(cached); return; }
+      btn.disabled = true; btn.textContent = '正在生成…';
+      const prompt = '请根据以下两个人的八字排盘数据写一份合盘完整报告。分五段，每段以小标题开头：相处模式、容易卡住的地方、沟通建议、阶段节奏、行动建议。不说宿命、不制造焦虑、不替用户做分手或复合决定，不点具体年份。\n\n【甲方】' + lastA + '\n【乙方】' + lastB;
+      window.YzgMatchReport(prompt).then(t => {
+        if (!t) { btn.disabled = false; btn.textContent = '¥9.9 解锁完整报告'; return; }
+        try { localStorage.setItem(key, t); } catch (_) {}
+        show(t);
+      }).catch(e => { btn.disabled = false; btn.textContent = '生成失败，点此重试（积分已退回）'; });
     } else if (act === 'home') {
       if (window.BirthDialog) window.BirthDialog.goHome(); // 名实相符：真回首页
     }
