@@ -114,6 +114,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   });
   el.input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.go.click(); } });
   el.go.addEventListener('click', async () => {
+    if (phase !== 'ask' && document.body.dataset.phase === 'ask') phase = 'ask';
     if (phase !== 'ask') return;
     question = el.input.value.trim();
     el.qpill.textContent = '「' + (question || '心中所问') + '」';
