@@ -428,7 +428,8 @@
   introVideo.className = 'vn-intro-video';
   introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
   introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
-  introVideo.preload = 'none'; // 页面加载不下载，首访打开弹窗才设 src
+  introVideo.preload = 'none';
+  introVideo.poster = '/assets/cards/host-welcome.jpg'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
   introVideo.hidden = true;
   stage.appendChild(introVideo);
   const VIDEO_SRC = '/assets/video/host-intro.mp4?v=20261219c';
