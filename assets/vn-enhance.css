@@ -130,8 +130,7 @@
 }
 /* 开场视频(9:16)同理锚定：cover 填满舞台宽、无黑边，脸位不随台词框跳 */
 .vn-overlay .vn-intro-video {
-  inset: 0 auto auto 0; width: 100%;
-  height: calc(var(--stage-w) * 16 / 9); min-height: 100%;
+  inset: 0; width: 100%; height: 100%;
   object-fit: cover; object-position: center 10%;
 }
 /* 舞台底部渐变融入台词框，消除生日问等步骤的人物图/对话框间黑带 */

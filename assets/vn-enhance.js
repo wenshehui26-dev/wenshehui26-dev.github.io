@@ -368,6 +368,8 @@
   const chipTimers = new Set();
   function cancelChipTimers() { chipTimers.forEach(id => clearTimeout(id)); chipTimers.clear(); }
   function buildChips(st) {
+    // 日期步是年/月/日三个下拉，不能转 chip：转了只剩年份一面墙，月日被藏起来没法选
+    if (st.querySelector('input[type="date"], .vn-date')) return;
     const sel = st.querySelector('select');
     if (!sel) return;
     const wrap = st.querySelector('.vn-input');
