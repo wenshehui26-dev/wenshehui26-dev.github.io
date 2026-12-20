@@ -1,3 +1,4 @@
+document.addEventListener('contextmenu',e=>e.preventDefault());
 /* 掷筊：入庙 → 上香请示 → 按住凝聚、放开掷出月杯 → 共三次，给出结果
    判定：一平一凸=圣筊；两个都是平面=笑筊；两个都是凸面=阴筊（每个月杯各 50% 随机）
    测试：地址加 ?fast=1 可跳过所有动画和等待 */
