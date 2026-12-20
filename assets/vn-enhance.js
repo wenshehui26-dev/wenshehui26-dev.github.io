@@ -181,8 +181,7 @@
           const onError = () => { a.removeEventListener('error', onError); finish(); };
           a.addEventListener('ended', onEnded);
           a.addEventListener('error', onError);
-          const routed = lip.route(a);
-          if (!routed) lip.startTimer();
+          lip.startTimer(); const routed = false; // 真机 analyser 常读到零振幅致嘴不动，改定时切帧保底
           const p = a.play();
           if (p && p.catch) p.catch(() => {
             // 路由/授权被拒：换直放元素重试一次，仍失败才无声推进
@@ -478,7 +477,7 @@
     const firstSvc = !seen.has('svc:' + k);
     return {
       mode: 'solo', key: k,
-      introSeq: firstSvc ? [1, 3, 4] : null,       // 每服务首次进入播专属开场 1/3/4
+      introSeq: firstSvc ? [1, 3] : null,       // 每服务首次进入播专属开场 1/3/4
       video: firstSvc && !seen.has('video'),        // 开场视频只首访一次
       matchIntro: false
     };
@@ -600,7 +599,7 @@
   document.addEventListener('click', e => {
     const t = e.target.closest && e.target.closest('[data-open-birth]');
     if (!t) return;
-    lip.unlock();
+    lip.unlock(); plan = null;
     if (t.dataset.birthMode === 'match') {
       preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261219c'));
     } else {

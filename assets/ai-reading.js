@@ -152,7 +152,7 @@
     const b = card.querySelector('.ai-retry'); if (b) b.addEventListener('click', retry);
   }
   function sec(icon, title, text) { return '<div class="ai-sec"><b>' + icon + ' ' + title + '</b><p>' + esc(text || '—') + '</p></div>'; }
-  const DEEP_LABEL = '解锁完整深批 · ¥19.9';
+  const DEEP_LABEL = '解锁完整深批（全板块）· ¥19.9';
   const LOCK = r => '<div class="ai-lock"><div class="ai-lock-t">🔒 完整命局深批</div>'
     + '<ul><li>流年详批 · 今年的阶段节奏</li><li>贵人方位 · 你的专属助运方向</li><li>人生转折阶段 · 特征与信号</li><li>感情细节 · 相处模式与对象特征</li><li>财富模式 · 适合你的积累方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
@@ -177,8 +177,8 @@
   }
   function showPaywall(card, again) {
     setCard(card,
-      '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次需一次性付费 ¥9.9（八字、事业、运势等单人解读通用）。</p>'
-      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次 AI 解读</button>', 'is-note');
+      '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次基础解读需 ¥9.9（单人服务通用）；完整深批是另一档 ¥19.9，内容更全。</p>'
+      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次基础解读</button>', 'is-note');
     const b = card.querySelector('[data-buy]');
     b.addEventListener('click', async () => {
       b.disabled = true;

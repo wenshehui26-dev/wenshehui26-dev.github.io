@@ -230,7 +230,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     '水': '你的日主属水，适应力比别人想的更强，换个环境也能很快找到自己的样子。',
   };
   const hostEl = ELEMENT_OF_STEM[bi.daymaster];
-  const hostLine = HOST_LINE_BY_ELEMENT[hostEl] || '';
+  const hostLine = (!document.body.dataset.service || document.body.dataset.service === 'bazi') ? (HOST_LINE_BY_ELEMENT[hostEl] || '') : '';
   // 结果页角色点评对应的录音：reaction-木 / 火 / 土 / 金 / 水
   const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3?v=20261219c') + '"' : '';
   const pos = ['年柱', '月柱', '日柱', '时柱'];
@@ -372,7 +372,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
   const dots = [...document.querySelectorAll('#vn-progress [data-dot]')];
   const lines = [...intro.querySelectorAll('.vn-intro-line')];
   let current = 0;
-  let introSeq = [1, 3, 4];   // 当前开场要播的句号（data-intro）
+  let introSeq = [1, 3];   // 当前开场要播的句号（data-intro）
   let introPos = 0;
   let introActive = false;
   let advancing = false;      // 防双击跳题
@@ -427,7 +427,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
     return lines.find(l => Number(l.dataset.intro) === lineNo) || null;
   };
   const startIntro = (seq) => {
-    introSeq = (seq && seq.length) ? seq.slice() : [1, 3, 4];
+    introSeq = (seq && seq.length) ? seq.slice() : [1, 3];
     introPos = 0;
     introActive = true;
     intro.hidden = false;

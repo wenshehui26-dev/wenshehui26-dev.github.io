@@ -170,7 +170,7 @@
     // 给对话状态机：本服务开场句号 + 需预加载的录音清单
     const voices = [...document.querySelectorAll('#vn-intro .vn-intro-line[data-voice], #birth-form .vn-say[data-voice]')]
       .map(el => el.dataset.voice).filter(Boolean);
-    return { key: appliedKey, introSeq: [1, 3, 4], voices: [...new Set(voices)] };
+    return { key: appliedKey, introSeq: [1, 3], voices: [...new Set(voices)] };
   };
   // 在页面自己的"打开出生资料"之前换台词：服务页里的按钮用该服务，其余入口用通用台词
   document.addEventListener('click', e => {
