@@ -437,6 +437,10 @@
       : relKind === 'gen' ? '你们的日主是相生的关系，感觉你们能互相滋养。'
       : relKind === 'ctl' ? '你们的日主有一点相克，相处时要多留心彼此的节奏。'
       : '来，我把你们两个人的盘放在一起看了……';
+    out.score = Math.max(58, Math.min(96, 72
+      + (relKind === 'gen' ? 8 : relKind === 'same' ? 5 : -4)
+      + (brKind === 'he' ? 10 : brKind === 'same' ? 6 : brKind === 'chong' ? -6 : brKind === 'hai' ? -3 : 0)
+      + (fillA.length + fillB.length) * 3));
     out.ca = ca; out.cb = cb;
     return out;
   }
@@ -492,6 +496,7 @@
     // 点评无录音：显式 data-no-voice 无声显示，不用浏览器 TTS
     result.innerHTML = `<p class="dialog-say host-reaction vm-host" data-no-voice>${esc(r.host)}</p>`
       + `<span class="eyebrow">易知阁合盘</span><h3>${esc(nA)} × ${esc(nB)}</h3>`
+      + `<div class="vm-score"><strong>${r.score}</strong><span>契合度</span></div>`
       + `<div class="vm-pair">${col(nA, A, r.ca)}${col(nB, B, r.cb)}</div>`
       + `<ul class="vm-notes">${r.notes.map(([k, v]) => `<li><strong>${k}</strong>${esc(v)}</li>`).join('')}</ul>`
       + '<div class="vm-lock"><p><strong>完整合盘报告</strong>：相处模式、矛盾点、沟通建议、阶段节奏与行动建议。</p>'
