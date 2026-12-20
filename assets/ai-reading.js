@@ -175,10 +175,11 @@
       + sec('♡', '感情婚姻', r.relationship) + sec('⟳', '大运提示', r.dayun_hint)
       + '<p class="ai-advice">“' + esc(r.advice || '命由己造，相由心生') + '”</p>' + LOCK(r), 'is-done');
   }
-  function showPaywall(card, again) {
+  function showPaywall(card, again, chartP, ctx) {
     setCard(card,
       '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次基础解读需 ¥9.9（单人服务通用）；完整深批是另一档 ¥19.9，内容更全。</p>'
-      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次基础解读</button>', 'is-note');
+      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次基础解读</button>' + LOCK({}), 'is-note');
+    if (chartP && ctx) chartP.then(pd => { if (card.isConnected) wireDeep(card, pd, ctx); }).catch(() => {});
     const b = card.querySelector('[data-buy]');
     b.addEventListener('click', async () => {
       b.disabled = true;
@@ -395,7 +396,7 @@
       if (r.status === 403) {
         const d = await r.json().catch(() => ({}));
         clearInterval(timer);
-        return d.error === 'limit_reached' ? showPaywall(card, () => run(card, chartP, ctx, mySeq)) : showNote(card, '暂时无法确认你的免费次数，请稍后重试。', true, () => run(card, chartP, ctx, mySeq));
+        return d.error === 'limit_reached' ? showPaywall(card, () => run(card, chartP, ctx, mySeq), chartP, ctx) : showNote(card, '暂时无法确认你的免费次数，请稍后重试。', true, () => run(card, chartP, ctx, mySeq));
       }
       if (!r.ok) throw new Error('http ' + r.status);
       grant = ((await r.json()) || {}).grant || null;
