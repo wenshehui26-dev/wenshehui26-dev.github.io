@@ -89,7 +89,7 @@
       if (reduce || pose !== 'welcome') return;
       let i = 0;
       clearInterval(this.timer);
-      this.timer = setInterval(() => { i = (i + 1) % 3; this.set(i); }, 120);
+      const seq = [2, 1, 2, 0]; this.timer = setInterval(() => { this.set(seq[i++ % seq.length]); }, 160);
     },
     /* 尝试把 audio 路由进 ctx 做音量口型；ctx 没 running 就不路由（否则声音被吞），返回是否路由成功 */
     route(audio) {
@@ -148,6 +148,7 @@
       sayGen += 1;
       lip.restore();
       if (this.audio) { try { this.audio.pause(); } catch (e) { /* 忽略 */ } this.audio = null; }
+      preloaded.forEach(a => { try { a.pause(); } catch (e) { /* 忽略 */ } });
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     },
     /* onDone：这句说完/失败/无声时回调一次（开场自动推进靠它）；被新一句打断则不回调 */
