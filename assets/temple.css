@@ -24,7 +24,7 @@
 [data-phase="throwing"] .temple-world,
 [data-phase="showing"] .temple-world,
 [data-phase="done"] .temple-world { filter: brightness(1); transform: translateY(-2vh) scale(1.06); }
-[data-phase="intro"] .temple-world { transform: scale(1.12); }
+[data-phase="intro"] .temple-world { transform: scale(1.12); filter: brightness(.8); }
 
 /* 每一层按 --d（深度）随指针/陀螺仪平移，近处动得多 */
 .tl {
@@ -157,8 +157,8 @@
 .tl-ring .rg:nth-child(3) { inset: calc(var(--u) * 6.5) calc(var(--u) * 14); border-width: 1px; opacity: .7; }
 .tp-moons { position: absolute; inset: 0; perspective: 700px; pointer-events: none; }
 .moon {
-  position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 20); height: calc(var(--u) * 10);
-  margin: calc(var(--u) * -5) 0 0 calc(var(--u) * -10); transform-style: preserve-3d; opacity: 0;
+  position: absolute; left: 50%; top: 50%; width: calc(var(--u) * 20); height: calc(var(--u) * 15);
+  margin: calc(var(--u) * -7.5) 0 0 calc(var(--u) * -10); transform-style: preserve-3d; opacity: 0;
 }
 .moon svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; backface-visibility: hidden; filter: drop-shadow(0 calc(var(--u) * 1) calc(var(--u) * 1) #0009); }
 .moon .back { transform: rotateX(180deg); }
@@ -175,7 +175,7 @@
 /* ---------- 开场大标题 ---------- */
 .tp-intro {
   position: fixed; inset: 0; z-index: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px;
-  background: radial-gradient(ellipse at 50% 46%, #2b150b 0, #0d0805 68%);
+  background: radial-gradient(ellipse at 50% 46%, #2b150bcc 0, #0d080588 68%);
   transition: opacity .9s ease;
 }
 .tp-intro.is-out { opacity: 0; pointer-events: none; }
@@ -234,7 +234,7 @@
 .tp-charge { height: 3px; margin-top: 10px; border-radius: 2px; background: #e8b04b30; overflow: hidden; }
 .tp-charge i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #f0c775, #ff8a4a); }
 .tp-result {
-  position: fixed; z-index: 2; left: 50%; bottom: max(18px, 5vh); translate: -50% 0; width: min(92vw, 420px); padding: 18px 20px; text-align: center;
+  position: fixed; z-index: 2; left: 50%; bottom: max(10px, 2vh); translate: -50% 0; width: min(92vw, 420px); padding: 18px 20px; text-align: center;
   border: 1px solid #e8b04b55; border-radius: 12px; background: linear-gradient(180deg, #2a120df2, #1a0b07f7); box-shadow: 0 16px 50px #000b; animation: tp-rise .5s ease;
 }
 .tp-result strong { display: block; color: #f0c775; font-size: 22px; letter-spacing: .12em; }
