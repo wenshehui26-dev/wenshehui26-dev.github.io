@@ -283,3 +283,19 @@
 .tl-wall, .tl-beam, .tl-pillar, .tl-altar, .tl-burner, .tl-candle { opacity: .0; }
 .tp-btn { position: relative; z-index: 5; pointer-events: auto; }
 .tp-intro { z-index: 4; }
+
+/* 宽屏构图（2026-12-20 实测 1920×1000：竖图 cover 后只剩横向一条，
+   标题压在角色脸上、合十双手被下缘裁掉）：取景下移到脸+手都进画，
+   标题组移到左侧暗部，角色在右侧完整露脸。竖屏保持原构图。 */
+@media (min-aspect-ratio: 1/1) {
+  .tp-intro {
+    align-items: flex-start; text-align: left; padding-left: 8vw;
+    background: linear-gradient(90deg, #0d0805d9 0, #0d080580 42%, #0d080533 68%, #0d080566 100%),
+      url('/assets/cards/temple-host.jpg') center 34% / cover no-repeat;
+  }
+  .temple-world {
+    background: linear-gradient(180deg, #0d080544, #0d0805aa),
+      url('/assets/cards/temple-host.jpg') center 34% / cover no-repeat;
+  }
+  .tp-title { font-size: clamp(96px, 13vw, 190px); }
+}

@@ -50,7 +50,10 @@ const safeStore = {
 window.SafeStore = safeStore;
 
 const promoOverlay = document.getElementById('promo-overlay');
-if (promoOverlay && safeStore.get('sessionStorage', 'promo-dismissed')) {
+// 深链直达服务页（#s-xxx，如从 /services/ 落地页点进来）时不弹首访掌纹弹窗：
+// 它 z-index 高于服务介绍层，会盖住介绍标题，用户以为点了没反应。
+// 这里只隐藏、不写 dismissed，回首页刷新仍可看到。
+if (promoOverlay && (safeStore.get('sessionStorage', 'promo-dismissed') || /^#s-[a-z]+$/.test(location.hash))) {
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
