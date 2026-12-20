@@ -73,6 +73,26 @@ textarea.input{resize:none;height:84px;line-height:1.6}
       <div class="label">所问之事（一件事，写清楚）</div>
       <textarea class="input" id="question" maxlength="200" placeholder="例如：下周三的面试能否通过？"></textarea>
     </div>
+    <div class="field">
+      <div class="label">想看的时间范围</div>
+      <select class="input" id="scope">
+        <option value="">不特别限定</option>
+        <option value="一周内">一周内</option>
+        <option value="一个月内">一个月内</option>
+        <option value="三个月内">三个月内</option>
+        <option value="半年以上">半年以上</option>
+      </select>
+    </div>
+    <div class="field">
+      <div class="label">这件事现在的状态</div>
+      <select class="input" id="state">
+        <option value="">先不说</option>
+        <option value="还没开始，正在考虑">还没开始，正在考虑</option>
+        <option value="已经在推进">已经在推进</option>
+        <option value="在等对方回应">在等对方回应</option>
+        <option value="基本只能等待结果">基本只能等待结果</option>
+      </select>
+    </div>
     <div class="field" style="margin-bottom:0">
       <div class="label">起局时间（默认为现在；问事请用提问的时刻）</div>
       <input class="input" id="when" type="datetime-local">
@@ -162,7 +182,10 @@ function renderPlate(pl) {
 }
 
 async function submitQimen() {
-  const question = document.getElementById('question').value.trim();
+  let question = document.getElementById('question').value.trim();
+  const scope = document.getElementById('scope').value;
+  const state = document.getElementById('state').value;
+  if (question && (scope || state)) question += '\n[访谈补充' + (scope ? '；时间范围：' + scope : '') + (state ? '；当前状态：' + state : '') + ']';
   const when = document.getElementById('when').value;
   if (!question) { showErr('请先写下你要问的事'); return; }
   if (!when) { showErr('请选择起局时间'); return; }
