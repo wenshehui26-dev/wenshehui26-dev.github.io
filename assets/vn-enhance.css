@@ -29,12 +29,12 @@
 
 /* 人物：门开后从近处探头、站定，之后继续轻微呼吸 */
 .vn-stage.is-entering .vn-host {
-  animation: vn-peek-in 1.8s cubic-bezier(.2, .8, .2, 1) .65s both;
+  animation: vn-peek-in .6s ease both;
 }
 @keyframes vn-peek-in {
-  0% { opacity: 0; transform: translateY(8%) scale(1.14); }
+  0% { opacity: 0; }
   45% { opacity: 1; }
-  100% { opacity: 1; transform: translateY(0) scale(1.03); }
+  100% { opacity: 1; }
 }
 
 /* 开场视频：盖住舞台播推窗转身，播完切回静态图 */

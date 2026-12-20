@@ -85,11 +85,13 @@
       } catch (e) { this.ctx = null; this.ctxReady = Promise.resolve(); }
       return this.ctxReady;
     },
-    startTimer() { // 直放降级/朗读时：120ms 循环三帧
+    startTimer() { // 说话期间定时切三帧保底；首帧立即切，不等第一个 interval
       if (reduce || pose !== 'welcome') return;
-      let i = 0;
+      let i = 1;
       clearInterval(this.timer);
-      const seq = [2, 1, 2, 0]; this.timer = setInterval(() => { this.set(seq[i++ % seq.length]); }, 160);
+      const seq = [2, 1, 2, 0];
+      this.set(seq[0]);
+      this.timer = setInterval(() => { this.set(seq[i++ % seq.length]); }, 160);
     },
     /* 尝试把 audio 路由进 ctx 做音量口型；ctx 没 running 就不路由（否则声音被吞），返回是否路由成功 */
     route(audio) {
@@ -159,6 +161,7 @@
       let done = false;
       const finish = () => { if (!done && my === sayGen) { done = true; lip.restore(); if (onDone) onDone(); } };
       if (!this.on) { later(finish, 0); return; }
+      lip.startTimer(); // 嘴型不等音频 ctx 就绪（最长等 350ms），开口即动；失败/结束由 finish 恢复
       const src = el.dataset.voice;
       if (src) {
         const playDirect = () => { // 降级：直放新 audio 元素，不经 ctx，不吞声；口型走定时帧
