@@ -8,7 +8,7 @@
 (() => {
   const API = 'https://api.yizhige.top';
   const QR_BASE = '/assets/';   // 收款码图片已迁入本站仓库 assets/（qr_990.png / qr_1990.png），不再依赖老版 bazi 仓库
-  const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png' };
+  const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png', match_report: 'qr_990.png' };
   const HOURS = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
   const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。可以谈性格倾向、行为模式和阶段节奏；不断言用户过往的具体经历，不编造具体事件，不预测疾病、死亡、灾难，不给医疗、投资、法律方面的具体建议。涉及年份和月份时只说阶段特征，不下确定性结论。论命次序：先看调候（寒暖燥湿，夏生喜水润、冬生喜火暖），再看日主旺衰（得令、得地、得势，得令最重）与格局清浊；用神取扶抑、调候、通关三法，命局有偏枯如病、大运流年补上所缺如药，谈阶段节奏时可借此说明；神煞只作辅助，不单独下结论。感情与姻缘话题不说宿命、不制造焦虑：不用「注定」「这辈子」等恐吓性表述，不预言某年某月一定会遇到某人，不替用户做分手、复合、追人等决定；先安抚情绪，再谈相处模式，落点放在用户自己能调整的地方。';
   const FOCUS = '综合（综合四柱、五行、事业、财运、感情与大运，给出完整解读。）';
@@ -460,4 +460,35 @@
     }
     run(card, chartP, ctx, ++seq);
   }).observe(result, { childList: true, subtree: true });
+
+  /* 合盘完整报告：先用已有积分，没有再付款；生成失败退积分 */
+  window.YzgMatchReport = async function (prompt) {
+    let grant = null;
+    const take = async () => {
+      const r = await fetch(API + '/use-match', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId() }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.status === 403) return null;
+      if (!r.ok || !d.grant) throw new Error('解锁失败（' + (d.error || r.status) + '）');
+      return d.grant;
+    };
+    grant = await take();
+    if (!grant) {
+      const res = await payFlow('match_report');
+      if (res !== 'paid') return null;
+      grant = await take();
+      if (!grant) throw new Error('付款已到账但积分未生效，请稍后点解锁重试，不会重复收费');
+    }
+    try {
+      const r = await fetch(API + '/v1/messages', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'x-grant': grant },
+        body: JSON.stringify({ model: 'claude-sonnet-4-6', max_tokens: 1500, temperature: 0.3, system: SYSTEM, messages: [{ role: 'user', content: prompt }] }),
+      });
+      if (!r.ok) throw new Error('报告生成失败 (' + r.status + ')');
+      const j = await r.json();
+      const raw = ((j.content || []).find(b => b.type === 'text') || {}).text || '';
+      if (!raw.trim()) throw new Error('报告内容为空，请重试');
+      return raw;
+    } catch (e) { await refund(grant); throw e; }
+  };
 })();

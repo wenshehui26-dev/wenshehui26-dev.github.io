@@ -451,7 +451,7 @@
       + `<small class="vm-meta">日主 ${esc(c.bi.daymaster)}${el || ''}<br>${ELS.map(e => e + cnt[e]).join(' ')}</small></div>`;
   };
 
-  let submitting = false;
+  let submitting = false; let lastA = '', lastB = '';
   async function submit() {
     if (submitting) return; // 防连点
     // 完整性校验：缺哪项回哪一步，绝不以 undefined 排盘（时辰 unknown / 性别不指定是显式选项，合法）
@@ -487,11 +487,16 @@
     if (!alive()) return;
     if (VN()) VN().setPose('welcome');
     const r = analyze(A, B, nA, nB);
+    lastA = nA + ' 日主' + (A.daymaster || '') + ' 四柱' + ((A.bazi || []).join(' '));
+    lastB = nB + ' 日主' + (B.daymaster || '') + ' 四柱' + ((B.bazi || []).join(' '));
     // 点评无录音：显式 data-no-voice 无声显示，不用浏览器 TTS
     result.innerHTML = `<p class="dialog-say host-reaction vm-host" data-no-voice>${esc(r.host)}</p>`
       + `<span class="eyebrow">易知阁合盘</span><h3>${esc(nA)} × ${esc(nB)}</h3>`
       + `<div class="vm-pair">${col(nA, A, r.ca)}${col(nB, B, r.cb)}</div>`
       + `<ul class="vm-notes">${r.notes.map(([k, v]) => `<li><strong>${k}</strong>${esc(v)}</li>`).join('')}</ul>`
+      + '<div class="vm-lock"><p><strong>完整合盘报告</strong>：相处模式、矛盾点、沟通建议、阶段节奏与行动建议。</p>'
+      + '<button type="button" class="vm-btn primary" data-vm-act="report">¥9.9 解锁完整报告</button>'
+      + '<div class="vm-report" hidden></div></div>'
       + '<small class="result-disclaimer">依据日主五行与日支关系的简要对照，由易知阁按固定规则计算，仅供自我探索参考，不构成关系或决策建议。</small>'
       + '<div class="vm-actions"><button type="button" class="vm-btn" data-vm-act="again">换两个人再看</button>'
       + '<button type="button" class="vm-btn" data-vm-act="modify">修改资料</button>'
