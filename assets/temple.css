@@ -480,3 +480,13 @@ html,body,.temple-page{background:#0d0805}
 .tp-kicker{margin-bottom:6px}
 .tp-title{font-size:clamp(40px,10vw,64px) !important;margin-top:0}
 .tp-sub{margin-top:8px}
+
+/* 2026-12-21 title bottom-left small, queen full frame no crop */
+.tp-intro{justify-content:flex-end;align-items:flex-start;text-align:left;padding:0 20px max(24px,5vh)}
+.tp-kicker{font-size:11px;margin:0 0 2px}
+.tp-title{font-size:30px !important;margin:0;line-height:1.2}
+.tp-sub{font-size:15px;margin:2px 0 2px;letter-spacing:.18em}
+.tp-desc{font-size:12px;margin:0 0 14px}
+.tp-btn{align-self:center}
+.tp-queen{object-fit:contain !important;object-position:center center !important;transform:none !important}
+@media (min-aspect-ratio:1/1){.tp-queen{height:100dvh;aspect-ratio:auto;width:100%}}

@@ -20,3 +20,7 @@ html{scroll-padding-top:112px}
 .promo-overlay{padding:16px}
 .promo-dialog{width:min(100%,400px);max-height:88dvh;overflow-y:auto}
 @media (max-width:420px){.featured-track{padding:0 14px}.feature-copy{padding-right:104px}}
+
+/* 2026-12-21 promo touch targets */
+.promo-actions button{min-height:48px;padding:0 22px;font-size:14px;touch-action:manipulation}
+.promo-cta{min-height:52px;touch-action:manipulation}
