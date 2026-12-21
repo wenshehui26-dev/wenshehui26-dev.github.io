@@ -456,7 +456,7 @@
   introVideo.poster = '/assets/cards/hero-bazi.jpg?v=20261221q3'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
   introVideo.hidden = true;
   stage.appendChild(introVideo);
-  const VIDEO_SRC = '/assets/video/queen-intro-hd.mp4?v=1';
+  const VIDEO_SRC = '/assets/video/queen-intro-hd.mp4?v=2';
   const VIDEO_MAX_MS = 5000; // 10 秒原片截到转身+星盘出现处淡出，首访总开场约 15 秒内
   let videoPlaying = false, videoDone = null, videoTimers = [];
   const clearVideoTimers = () => { videoTimers.forEach(id => clearTimeout(id)); videoTimers = []; };

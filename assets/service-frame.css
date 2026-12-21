@@ -25,9 +25,9 @@ body.svc-open { overflow: hidden; }
   font: 700 84px/1 "Noto Serif TC", serif; color: var(--acc); opacity: .92;
   text-shadow: 0 0 26px var(--acc), 0 4px 14px #000a;
   translate: calc(var(--sx, 0) * 14px) calc(var(--sy, 0) * 10px);
-  animation: svc-float 4.2s ease-in-out infinite alternate;
+  animation: svc-float 7s ease-in-out infinite alternate;
 }
-@keyframes svc-float { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+@keyframes svc-float { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 .svc-back {
   position: absolute; z-index: 3; top: calc(env(safe-area-inset-top, 0px) + 12px); left: 12px;
   width: 38px; height: 38px; border: 1px solid #ffffff33; border-radius: 50%; background: #0008; color: #fff; font-size: 22px; line-height: 1; cursor: pointer;

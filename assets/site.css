@@ -208,8 +208,8 @@ body.login-page { min-height: 100vh; background: #fff; color: #111; color-scheme
   inset: -20% -10% -10% -10%;
   background-image: repeating-linear-gradient(100deg, transparent 0px, transparent 2px, rgba(255,255,255,.14) 3px, transparent 5px);
   background-size: 3px 160px;
-  opacity: .45;
-  animation: dialog-rain-fall 0.7s linear infinite;
+  opacity: .25;
+  animation: dialog-rain-fall 1.6s linear infinite;
 }
 @keyframes dialog-rain-fall {
   from { background-position: 0 0; }
@@ -224,11 +224,11 @@ body.login-page { min-height: 100vh; background: #fff; color: #111; color-scheme
   right: 6%;
   background: radial-gradient(circle, rgba(255,186,64,.38), transparent 70%);
   filter: blur(3px);
-  animation: dialog-lantern-glow 3.2s ease-in-out infinite;
+  animation: dialog-lantern-glow 5s ease-in-out infinite;
 }
 @keyframes dialog-lantern-glow {
   0%, 100% { opacity: .5; transform: scale(1); }
-  50% { opacity: .9; transform: scale(1.1); }
+  50% { opacity: .8; transform: scale(1.04); }
 }
 .dialog-host {
   position: absolute;
@@ -243,11 +243,11 @@ body.login-page { min-height: 100vh; background: #fff; color: #111; color-scheme
   border-radius: 12px;
   -webkit-mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
   mask-image: linear-gradient(to bottom, #000 78%, transparent 100%);
-  animation: dialog-host-breathe 4.5s ease-in-out infinite;
+  animation: dialog-host-breathe 8s ease-in-out infinite;
 }
 @keyframes dialog-host-breathe {
   0%, 100% { transform: translateX(-50%) translateY(0); }
-  50% { transform: translateX(-50%) translateY(-6px); }
+  50% { transform: translateX(-50%) translateY(-2px); }
 }
 .birth-dialog { position: relative; z-index: 1; }
 .birth-dialog.has-ornament {
@@ -335,14 +335,17 @@ body.login-page { min-height: 100vh; background: #fff; color: #111; color-scheme
   height: 100%;
   object-fit: cover;
   object-position: top center;
-  animation: vn-host-breathe 4.5s ease-in-out infinite;
 }
-@keyframes vn-host-breathe {
-  0%, 100% { transform: translateY(0) scale(1.03); }
-  50% { transform: translateY(-6px) scale(1.045); }
+/* 呼吸改到舞台整体（2026-12-21 森林反馈画面晃）：人物+口型帧+雨同相极轻微缩放，
+   原单图 4.5s 上下浮 6px+缩放 1.03→1.045 且口型帧后插入不同相，整脸抖。 */
+.vn-stage { animation: vn-stage-breathe 9s ease-in-out infinite; transform-origin: 50% 35%; }
+@keyframes vn-stage-breathe {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.008); }
 }
-.vn-stage .dialog-rain { position: absolute; inset: -20% -10% -10% -10%; background-image: repeating-linear-gradient(100deg, transparent 0px, transparent 2px, rgba(255,255,255,.14) 3px, transparent 5px); background-size: 3px 160px; opacity: .4; animation: dialog-rain-fall 0.7s linear infinite; z-index: 1; }
-.vn-stage .dialog-lantern { position: absolute; width: 160px; height: 160px; border-radius: 50%; top: 6%; right: 8%; background: radial-gradient(circle, rgba(255,186,64,.4), transparent 70%); filter: blur(3px); animation: dialog-lantern-glow 3.2s ease-in-out infinite; z-index: 1; }
+@media (prefers-reduced-motion: reduce) { .vn-stage { animation: none; } }
+.vn-stage .dialog-rain { position: absolute; inset: -20% -10% -10% -10%; background-image: repeating-linear-gradient(100deg, transparent 0px, transparent 2px, rgba(255,255,255,.14) 3px, transparent 5px); background-size: 3px 160px; opacity: .22; animation: dialog-rain-fall 1.6s linear infinite; z-index: 1; }
+.vn-stage .dialog-lantern { position: absolute; width: 160px; height: 160px; border-radius: 50%; top: 6%; right: 8%; background: radial-gradient(circle, rgba(255,186,64,.4), transparent 70%); filter: blur(3px); animation: dialog-lantern-glow 5s ease-in-out infinite; z-index: 1; }
 .vn-textbox {
   position: relative;
   flex: 0 0 auto;

@@ -35,7 +35,7 @@
   background: radial-gradient(ellipse at 30% 20%, #ffeebd, #f2bd55 55%, #c98a2e);
   color: #3a1c05; font-size: 13px; font-weight: 700; letter-spacing: .06em; backdrop-filter: none;
   box-shadow: 0 10px 24px #000000a0, 0 0 0 1px #ffffff40 inset, 0 0 26px #ffcf6a88;
-  animation: fab-float 3.6s ease-in-out infinite, fab-glow 2.6s ease-in-out infinite alternate;
+  animation: fab-float 6s ease-in-out infinite, fab-glow 2.6s ease-in-out infinite alternate;
 }
 .fab-fortune:hover { transform: none; filter: brightness(1.06); }
 .fab-fortune svg { width: 46px; height: 26px; flex: none; overflow: visible; filter: drop-shadow(0 2px 2px #5a1f0a66); }
