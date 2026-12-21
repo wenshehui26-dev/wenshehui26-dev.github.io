@@ -333,3 +333,11 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
 .temple-world{transform-origin:50% 0}
 [data-phase="intro"] .temple-world{transform:scale(1.08)}
 [data-phase="incense"] .temple-world,[data-phase="ready"] .temple-world,[data-phase="charging"] .temple-world,[data-phase="throwing"] .temple-world,[data-phase="showing"] .temple-world,[data-phase="done"] .temple-world{transform:scale(1.04)}
+
+/* 复测修复 2026-12-21d：8665955 终验冠尖仍裁——视频顶部留白 3.5vh（padding 扣内容盒，
+   宽屏 contain 与手机 cover 都把冠尖下移），峰值 scale 1.08→1.03，宽屏底图同步下移 */
+.tp-queen{box-sizing:border-box;padding-top:3.5vh}
+[data-phase="intro"] .temple-world{transform:scale(1.03)}
+@media (min-aspect-ratio:1/1){
+  .temple-world{background-position:center 3.5vh!important}
+}
