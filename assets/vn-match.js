@@ -15,9 +15,9 @@
   const body = document.body;
   const API = 'https://api.yizhige.top/yuanfenju';
   const HOUR_OF = { '子时': 0, '丑时': 1, '寅时': 3, '卯时': 5, '辰时': 7, '巳时': 9, '午时': 11, '未时': 13, '申时': 15, '酉时': 17, '戌时': 19, '亥时': 21 };
-  const TIME_OPTS = [['unknown', '不确定', '没关系'], ['子时', '子时', '23:00–00:59'], ['丑时', '丑时', '01:00–02:59'], ['寅时', '寅时', '03:00–04:59'], ['卯时', '卯时', '05:00–06:59'],
-    ['辰时', '辰时', '07:00–08:59'], ['巳时', '巳时', '09:00–10:59'], ['午时', '午时', '11:00–12:59'], ['未时', '未时', '13:00–14:59'], ['申时', '申时', '15:00–16:59'],
-    ['酉时', '酉时', '17:00–18:59'], ['戌时', '戌时', '19:00–20:59'], ['亥时', '亥时', '21:00–22:59']];
+  const TIME_OPTS = [['unknown', '不确定', '没关系'], ['子时', '子时', '23:00–01:00'], ['丑时', '丑时', '01:00–03:00'], ['寅时', '寅时', '03:00–05:00'], ['卯时', '卯时', '05:00–07:00'],
+    ['辰时', '辰时', '07:00–09:00'], ['巳时', '巳时', '09:00–11:00'], ['午时', '午时', '11:00–13:00'], ['未时', '未时', '13:00–15:00'], ['申时', '申时', '15:00–17:00'],
+    ['酉时', '酉时', '17:00–19:00'], ['戌时', '戌时', '19:00–21:00'], ['亥时', '亥时', '21:00–23:00']];
   const GENDER_OPTS = [['不指定', '不指定', ''], ['女性', '女性', ''], ['男性', '男性', ''], ['其他', '其他', '']]; // 与单人性别选项/顺序一致
   const STEPS = [
     { w: 'a', k: 'date', t: 'date', say: '好，那我们一起看。先从你开始——你是哪一天出生的？' },
@@ -500,11 +500,11 @@
     result.innerHTML = `<p class="dialog-say host-reaction vm-host" data-no-voice>${esc(r.host)}</p>`
       + `<span class="eyebrow">易知阁合盘</span><h3>${esc(nA)} × ${esc(nB)}</h3>`
       + `<div class="vm-score"><strong>${r.score}</strong><span>契合度</span></div>`
-      + `<div class="vm-pair">${col(nA, A, r.ca)}${col(nB, B, r.cb)}</div>`
-      + `<ul class="vm-notes">${r.notes.map(([k, v]) => `<li><strong>${k}</strong>${esc(v)}</li>`).join('')}</ul>`
       + '<div class="vm-lock"><p><strong>完整合盘报告</strong>：相处模式、矛盾点、沟通建议、阶段节奏与行动建议。</p>'
       + '<button type="button" class="vm-btn primary" data-vm-act="report">¥9.9 解锁完整报告</button>'
       + '<div class="vm-report" hidden></div></div>'
+      + `<div class="vm-pair">${col(nA, A, r.ca)}${col(nB, B, r.cb)}</div>`
+      + `<ul class="vm-notes">${r.notes.map(([k, v]) => `<li><strong>${k}</strong>${esc(v)}</li>`).join('')}</ul>`
       + '<small class="result-disclaimer">依据日主五行与日支关系的简要对照，由易知阁按固定规则计算，仅供自我探索参考，不构成关系或决策建议。</small>'
       + '<div class="vm-actions"><button type="button" class="vm-btn" data-vm-act="again">换两个人再看</button>'
       + '<button type="button" class="vm-btn" data-vm-act="modify">修改资料</button>'
