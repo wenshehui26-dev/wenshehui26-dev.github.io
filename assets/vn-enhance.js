@@ -86,7 +86,8 @@
       return this.ctxReady;
     },
     startTimer() { // 说话期间定时切三帧保底；首帧立即切，不等第一个 interval
-      if (reduce || pose !== 'welcome') return;
+      // 不受 reduce/语音开关影响：口型是说话反馈，关声音/音频失败时打字期也要动
+      if (pose !== 'welcome' || this.timer) return;
       let i = 1;
       clearInterval(this.timer);
       const seq = [2, 1, 2, 0];
@@ -159,9 +160,9 @@
       this.currentEl = el;
       const my = sayGen;
       let done = false;
-      const finish = () => { if (!done && my === sayGen) { done = true; lip.restore(); if (onDone) onDone(); } };
+      const finish = () => { if (!done && my === sayGen) { done = true; if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      lip.startTimer(); // 嘴型不等音频 ctx 就绪（最长等 350ms），开口即动；关语音也动（打字期视觉反馈）
       if (!this.on) { later(finish, 0); return; }
-      lip.startTimer(); // 嘴型不等音频 ctx 就绪（最长等 350ms），开口即动；失败/结束由 finish 恢复
       const src = el.dataset.voice;
       if (src) {
         const playDirect = () => { // 降级：直放新 audio 元素，不经 ctx，不吞声；口型走定时帧
@@ -263,7 +264,7 @@
     el.setAttribute('aria-live', 'off');
     let typed = false, spoken = false, fired = false;
     const maybeDone = () => {
-      if (typed && spoken && !fired) { fired = true; if (onDone) onDone(); }
+      if (typed && spoken && !fired) { fired = true; lip.restore(); if (onDone) onDone(); }
     };
     typeState = { el, markTyped: () => { typed = true; maybeDone(); } };
     const speak = () => speaker.say(el, full, el.dataset.lang, () => { spoken = true; maybeDone(); });
@@ -279,6 +280,7 @@
     el.classList.add('is-typing');
     const tick = () => {
       if (my !== token) return;
+      lip.startTimer(); // 打字全程嘴动（音频先结束/失败也不停，maybeDone 才恢复）
       n += 1;
       el.textContent = chars.slice(0, n).join('');
       if (n >= chars.length) { typingEl = null; markDone(el); typed = true; maybeDone(); return; }
