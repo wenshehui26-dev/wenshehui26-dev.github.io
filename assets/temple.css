@@ -490,3 +490,16 @@ html,body,.temple-page{background:#0d0805}
 .tp-btn{align-self:center}
 .tp-queen{object-fit:contain !important;object-position:center center !important;transform:none !important}
 @media (min-aspect-ratio:1/1){.tp-queen{height:100dvh;aspect-ratio:auto;width:100%}}
+
+/* 修复 2026-12-21q：宽屏女王被推到右侧裁切（只露右边缘、脸切一半）。
+   真凶：上一块 .tp-queen{transform:none!important} 取消了宽屏的
+   translateX(-50%)，但 21g 宽屏规则的 left:50% 还在，且 width:100%，
+   元素从屏幕中线起向右溢出。修：定位彻底重置为 inset:0 全屏，
+   left/top 归零、无 transform，object-fit:contain 居中完整显示；
+   手机端同样 contain，脸/冠不裁，空隙由模糊背景层填充。 */
+.tp-queen{position:absolute !important;inset:0 !important;left:0 !important;top:0 !important;
+  width:100% !important;height:100% !important;aspect-ratio:auto !important;
+  transform:none !important;object-fit:contain !important;object-position:center center !important}
+@media (min-aspect-ratio:1/1){
+  .tp-queen{left:0 !important;transform:none !important;width:100% !important;height:100dvh !important}
+}
