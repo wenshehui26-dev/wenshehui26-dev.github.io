@@ -51,8 +51,8 @@
 
   /* ---------- pose + 口型帧 ---------- */
   const hostImg = document.getElementById('vn-host-img');
-  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q2', '/assets/cards/host-mouth-half.jpg?v=20261221q2', '/assets/cards/host-mouth-open.jpg?v=20261221q2'];
-  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q2';
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q3', '/assets/cards/host-mouth-half.jpg?v=20261221q3', '/assets/cards/host-mouth-open.jpg?v=20261221q3'];
+  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q3';
   MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
   /* 口型帧叠放：切 src 时新图未解码完浏览器继续显示旧图，160ms 切帧永远赶不上，
      嘴看起来不动。改为三帧预叠在舞台上、切 opacity，零解码延迟。 */
@@ -453,7 +453,7 @@
   introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
   introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
   introVideo.preload = 'none';
-  introVideo.poster = '/assets/cards/hero-bazi.jpg?v=20261221q2'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
+  introVideo.poster = '/assets/cards/hero-bazi.jpg?v=20261221q3'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
   introVideo.hidden = true;
   stage.appendChild(introVideo);
   const VIDEO_SRC = '/assets/video/queen-intro-hd.mp4?v=1';
