@@ -463,3 +463,10 @@ html,body,.temple-page{background:#0d0805}
 /* 修复 2026-12-21n：首屏「掷筊」大字 margin-top:34vh 正压女王脸
    （森林录屏）。标题下移到胸口以下并缩小，脸完整露出来。 */
 .tp-title{font-size:clamp(44px,12vw,76px) !important;margin-top:46vh}
+
+/* 修复 2026-12-21o：圣杯像细红条/辣椒（森林录屏）——筊杯重做厚实月牙
+   （深红木质、一平一凸、立体厚壁，透明PNG），显示尺寸 20u→30u
+   （盘面直径86u的约1/3），落盘体积协调。 */
+.moon{width:calc(var(--u)*30);height:calc(var(--u)*22);margin:calc(var(--u)*-11) 0 0 calc(var(--u)*-15)}
+.moon .front{background-image:url('/assets/cards/jiaobei-flat.png?v=20261221s')}
+.moon .back{background-image:url('/assets/cards/jiaobei-convex.png?v=20261221s')}
