@@ -88,3 +88,9 @@
 }
 .fab-wrap.is-compact .fab-label { max-width: 6em; opacity: 1; }
 .fab-wrap.is-compact .fab-fortune { padding-right: 16px; gap: 6px; }
+
+/* 复测修复 2026-12-21b：桌面轮播一屏一张完整、悬浮钮移出卡片区 */
+@media (min-width:700px){
+  .featured-card{flex:0 0 100%;width:100%}
+  .fab-wrap{width:min(100%,1100px)}
+}
