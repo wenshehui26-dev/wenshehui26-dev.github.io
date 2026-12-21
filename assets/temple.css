@@ -341,3 +341,13 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
 @media (min-aspect-ratio:1/1){
   .temple-world{background-position:center 3.5vh!important}
 }
+
+/* 复测修复 2026-12-21e：97d294d 终验峰值冠尖仍裁（起始余量70px→峰值0，
+   源视频内含推镜放大）——顶部留白 3.5vh→9vh，女王元素整体 scale(.94) 居中
+   （暗色底），temple-world 峰值 scale 1.03→1.0 不再放大，宽屏底图同步下移 */
+.tp-queen{padding-top:9vh;transform:scale(.94);transform-origin:50% 42%}
+[data-phase="intro"] .temple-world{transform:scale(1)}
+[data-phase="incense"] .temple-world,[data-phase="ready"] .temple-world,[data-phase="charging"] .temple-world,[data-phase="throwing"] .temple-world,[data-phase="showing"] .temple-world,[data-phase="done"] .temple-world{transform:scale(1)}
+@media (min-aspect-ratio:1/1){
+  .temple-world{background-position:center 9vh!important}
+}
