@@ -51,7 +51,10 @@
 
   /* ---------- pose + 口型帧 ---------- */
   const hostImg = document.getElementById('vn-host-img');
-  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q4', '/assets/cards/host-mouth-half.jpg?v=20261221q4', '/assets/cards/host-mouth-open.jpg?v=20261221q4'];
+  /* 口型帧 2026-12-21 重做：half/open 是把嘴部贴片合成到 welcome 底图上
+     （原帧整图重生成、人物左移 5px，切帧整图左右晃）。嘴外像素与底图
+     完全一致，切帧只有嘴动。版本号 q5 防旧缓存。 */
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q4', '/assets/cards/host-mouth-half.jpg?v=20261221q5', '/assets/cards/host-mouth-open.jpg?v=20261221q5'];
   const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q4';
   MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
   /* 口型帧叠放：切 src 时新图未解码完浏览器继续显示旧图，160ms 切帧永远赶不上，
@@ -191,6 +194,10 @@
         if (opts && opts.onStart) opts.onStart(audible);
       };
       const finish = () => { if (!done && my === sayGen) { done = true; fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
+         对话会死等在第一句不推进（2026-12-21 录屏停 25 秒）。按字数
+         估时长强制 finish，正常播完的句子不受影响。 */
+      later(finish, Math.min(15000, Math.max(6000, [...String(text || '')].length * 450 + 4000)));
       // 预加载后续台词,下一句不等网络
       preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean));
       if (!this.on) { fireStart(false); later(finish, 0); return; }
@@ -304,6 +311,9 @@
       if (typingEl === el) lip.startTimer(280); // 声音先结束,剩余打字期嘴降频
       maybeDone();
     }, { onStart });
+    /* 推进兜底：配音回调丢失也不死等，超时视为说完自动推进 */
+    later(() => { if (my === token && !spoken) { spoken = true; maybeDone(); } },
+      Math.min(16000, Math.max(7000, [...full].length * 450 + 5000)));
     if (reduce) {
       el.textContent = full; markDone(el); typed = true;
       typeTimer = setTimeout(() => { if (my === token) speak(); }, Math.max(0, delay || 0));

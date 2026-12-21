@@ -459,3 +459,7 @@ html,body,.temple-page{background:#0d0805}
 @media (min-aspect-ratio:1/1){
   .temple-world::before{filter:blur(42px) brightness(.09) saturate(1.15)}
 }
+
+/* 修复 2026-12-21n：首屏「掷筊」大字 margin-top:34vh 正压女王脸
+   （森林录屏）。标题下移到胸口以下并缩小，脸完整露出来。 */
+.tp-title{font-size:clamp(44px,12vw,76px) !important;margin-top:46vh}
