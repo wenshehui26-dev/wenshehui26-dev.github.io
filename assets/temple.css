@@ -444,3 +444,18 @@ html,body,.temple-page{background:#0d0805}
     radial-gradient(ellipse at 50% 42%,transparent 46%,#000000b8 100%),
     linear-gradient(180deg,#00000066,transparent 26%,transparent 72%,#00000099)}
 }
+
+/* 修复 2026-12-21m：2e28e10 终验冠尖渐隐过，矩形边色差已小
+   （外6.5/内8.4）但近黑背景上仍见笔直硬边——恢复轻量单层
+   radial mask 羽化最后一点硬边（ellipse 70% 88%，#000 55%→
+   transparent 92%）；背景亮度微调对齐内侧8.4：模糊层
+   brightness .07→.09（外侧6.5×1.29≈8.4），入庙后同步。 */
+.tp-queen{
+  -webkit-mask-image:radial-gradient(ellipse 70% 88% at 50% 50%,#000 55%,transparent 92%);
+  mask-image:radial-gradient(ellipse 70% 88% at 50% 50%,#000 55%,transparent 92%);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-size:100% 100%;mask-size:100% 100%}
+.tp-intro::before{filter:blur(42px) brightness(.09) saturate(1.15)}
+@media (min-aspect-ratio:1/1){
+  .temple-world::before{filter:blur(42px) brightness(.09) saturate(1.15)}
+}
