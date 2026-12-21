@@ -587,3 +587,25 @@ body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-eve
   .temple-world{background-size:100% 100%,auto 86dvh !important;
     background-position:0 0,center 96px !important;background-repeat:no-repeat !important}
 }
+
+/* 修复 2026-12-21u：掷筊落定后底部提示/结果卡盖住筊杯下端与盘面下缘。
+   真凶：盘面贴底（桌面 top:85vh、手机 bottom:104px），结果卡（done 含
+   按钮约190px高）与提示卡从底部叠上来正压盘面下半。修：盘面整体上移
+   （桌面 76vh、手机 bottom:148px，牌匾同步上移避开盘面）；提示/结果卡
+   改半透明+毛玻璃并收紧内边距；done 阶段盘面再上移 36px（手机24px）
+   让筊杯下端完全露在卡片上方。 */
+.tl-ring{top:calc(76vh - var(--u)*15);transition:translate .5s ease}
+.tp-hint{background:rgba(42,20,15,.78);backdrop-filter:blur(8px)}
+.tp-result{bottom:max(8px,env(safe-area-inset-bottom));padding:12px 18px;
+  background:linear-gradient(180deg,rgba(42,18,13,.82),rgba(26,11,7,.88));
+  backdrop-filter:blur(10px)}
+.tp-result strong{font-size:20px}
+.tp-result small{margin-top:4px}
+.tp-result em{margin-top:6px}
+.tp-actions{margin-top:10px}
+[data-phase="done"] .tl-ring{translate:0 -36px}
+@media (max-width:640px){
+  .tl-ring{bottom:148px}
+  .tl-plaque{bottom:300px}
+  [data-phase="done"] .tl-ring{translate:0 -24px}
+}
