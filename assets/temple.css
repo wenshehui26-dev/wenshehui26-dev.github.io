@@ -355,3 +355,36 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
 /* 修复 2026-12-21f：冠尖裁切改视频本身——queen-intro.mp4 画面缩至82%居中、
    四周填 #0d0805（332×608 不变），推镜峰值冠尖余量约55px；poster 同步。
    上行已回退 21e 的 padding-top:9vh+scale(.94) CSS 补偿，避免双重缩小。 */
+
+/* 修复 2026-12-21g：1145173 终验宽屏女王硬直角框——根因不是元素裁切：
+   视频 332×608 内画已烘缩 82%（内画 x28-303/y54-551），contain 满高时
+   内画边缘即硬框，推镜峰值冠尖贴内画上沿。修：宽屏元素按视频比例
+   定尺寸（高 100dvh、宽 332/608）完整显示不裁；四边羽化 mask 跨过
+   内画边缘（左8.4%/右91.3%/上8.9%/下90.6%）渐隐融入背景；
+   背景改同图放大模糊铺满（blur+scale）营造氛围，非纯黑。 */
+.tp-intro{overflow:hidden;background:#0d0805}
+.tp-intro::before{content:"";position:absolute;inset:0;z-index:-2;pointer-events:none;
+  background:url('/assets/cards/dark-queen.jpg?v=3') center 18%/cover no-repeat;
+  filter:blur(42px) brightness(.5) saturate(1.15);transform:scale(1.15)}
+.tp-intro::after{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(180deg,#0d080555 0,transparent 30%,transparent 62%,#0d0805aa 100%)}
+.tp-queen{
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),
+    linear-gradient(180deg,transparent 0,#000 15%,#000 85%,transparent 100%);
+  -webkit-mask-composite:source-in;
+  mask-image:linear-gradient(90deg,transparent 0,#000 16%,#000 84%,transparent 100%),
+    linear-gradient(180deg,transparent 0,#000 15%,#000 85%,transparent 100%);
+  mask-composite:intersect}
+@media (min-aspect-ratio:1/1){
+  .tp-queen{inset:auto;top:0;left:50%;transform:translateX(-50%);
+    height:min(100dvh,calc(100vw*608/332));width:auto;aspect-ratio:332/608;
+    object-fit:contain;object-position:center;background:transparent}
+  /* 入庙后 temple-world 同理：模糊同图铺满 + 两侧渐暗羽化 contain 矩形边 */
+  .temple-world::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:url('/assets/cards/dark-queen.jpg?v=3') center 18%/cover no-repeat;
+    filter:blur(42px) brightness(.45) saturate(1.15);transform:scale(1.15)}
+  .temple-world::after{background:
+    linear-gradient(90deg,#0d0805f2 0,#0d08058c 39%,transparent 47%,transparent 53%,#0d08058c 61%,#0d0805f2 100%),
+    radial-gradient(ellipse at 50% 42%,transparent 46%,#000000b8 100%),
+    linear-gradient(180deg,#00000066,transparent 26%,transparent 72%,#00000099)}
+}
