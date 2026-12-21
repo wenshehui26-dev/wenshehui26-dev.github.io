@@ -134,7 +134,7 @@ window.BirthDialog = {
   pushed: () => dialogPushed
 };
 document.addEventListener('click', event => {
-  if (event.target.closest('[data-dismiss-promo]') || event.target === promoOverlay) {
+  if (event.target.closest('[data-dismiss-promo]')) {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
     safeStore.set('sessionStorage', 'promo-dismissed', 'true');

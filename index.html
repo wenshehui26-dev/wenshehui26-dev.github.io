@@ -30,7 +30,7 @@
 <link rel="stylesheet" href="./assets/ai-reading.css?v=a5">
   <link rel="stylesheet" href="./assets/search-frame.css?v=q2">
   <link rel="stylesheet" href="./assets/date-select.css?v=d2">
-  <script src="./assets/site.js?v=c18" defer></script>
+  <script src="./assets/site.js?v=c19" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
   <script src="./assets/service-frame.js?v=s12" defer></script>
@@ -128,11 +128,11 @@
   <div class="promo-overlay open" id="promo-overlay" aria-hidden="false">
     <section class="promo-dialog" role="dialog" aria-modal="true" aria-labelledby="promo-title">
       <div class="promo-art" aria-hidden="true"><span class="promo-orbit"></span><span class="promo-spark">✦</span><span class="promo-seal">初</span><div><small>初次探索小礼</small><strong id="promo-title">送你一次<br>免费掌纹观察</strong><i>拍照上传手掌，AI 解读三条主线</i></div></div>
-      <a class="promo-cta" href="./shouxiang.html" data-dismiss-promo>免费看掌纹一次 <span>→</span></a>
+      <a class="promo-cta" href="./shouxiang.html">免费看掌纹一次 <span>→</span></a>
       <div class="promo-actions"><button type="button" data-dismiss-promo>今天先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
     </section>
   </div>
-<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;try{if(sessionStorage.getItem('promo-dismissed')||/^#s-[a-z]+$/.test(location.hash)){o.classList.remove('open');o.setAttribute('aria-hidden','true');}}catch(e){}function close(e){var t=e.target;if(t===o||(t.closest&&t.closest('[data-dismiss-promo]'))){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true');try{sessionStorage.setItem('promo-dismissed','true')}catch(err){}}}o.addEventListener('pointerdown',close,true);o.addEventListener('click',close,true);})();</script>
+<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;try{if(sessionStorage.getItem('promo-dismissed')||/^#s-[a-z]+$/.test(location.hash)){o.classList.remove('open');o.setAttribute('aria-hidden','true');}}catch(e){}function close(e){var t=e.target;if(t.closest&&t.closest('[data-dismiss-promo]')){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true');try{sessionStorage.setItem('promo-dismissed','true')}catch(err){}}}o.addEventListener('click',close,true);})();</script>
   <div class="overlay vn-overlay" id="birth-overlay" aria-hidden="true">
     <button class="vn-close" type="button" data-close-birth aria-label="关闭">×</button>
     <button class="vn-skip" type="button" data-skip-intro>跳过故事 &gt;</button>
