@@ -171,3 +171,6 @@
 }
 
 .vn-next-text{width:auto!important;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}
+
+/* 口型帧叠放（2026-12-21）：切 opacity 不切 src，避免解码延迟致嘴不动 */
+.vn-mouth-frame { pointer-events: none; }

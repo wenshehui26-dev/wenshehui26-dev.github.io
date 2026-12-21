@@ -54,23 +54,43 @@
   const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q', '/assets/cards/host-mouth-half.jpg?v=20261221q', '/assets/cards/host-mouth-open.jpg?v=20261221q'];
   const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q';
   MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
+  /* 口型帧叠放：切 src 时新图未解码完浏览器继续显示旧图，160ms 切帧永远赶不上，
+     嘴看起来不动。改为三帧预叠在舞台上、切 opacity，零解码延迟。 */
+  const mouthFrames = [hostImg];
+  if (hostImg && hostImg.parentNode) {
+    [1, 2].forEach(f => {
+      const im = document.createElement('img');
+      im.className = 'vn-host vn-mouth-frame';
+      im.src = MOUTH[f];
+      im.alt = '';
+      im.setAttribute('aria-hidden', 'true');
+      im.style.opacity = '0';
+      hostImg.after(im);
+      mouthFrames[f] = im;
+    });
+  }
+  const showFrame = f => {
+    mouthFrames.forEach((im, i) => { if (im && i > 0) im.style.opacity = i === f ? '1' : '0'; });
+    if (hostImg) hostImg.src = MOUTH[0];
+  };
   let pose = 'welcome';
   const lip = {
     raf: 0, timer: 0, ctx: null, ctxReady: null, frame: 0, lastAt: 0, level: 0,
     chains: new WeakMap(), // audio -> {analyser}，MediaElementSource 每元素只能建一次
     set(f) {
       if (!hostImg || pose !== 'welcome' || f === this.frame) return;
-      this.frame = f; hostImg.src = MOUTH[f];
+      this.frame = f; showFrame(f);
     },
     restore() {
       cancelAnimationFrame(this.raf); clearInterval(this.timer);
       this.raf = this.timer = 0; this.level = 0; this.frame = 0;
-      if (hostImg && pose === 'welcome') hostImg.src = MOUTH[0];
+      if (hostImg && pose === 'welcome') showFrame(0);
     },
     setPose(p) {
       pose = p === 'reading' ? 'reading' : 'welcome';
       cancelAnimationFrame(this.raf); clearInterval(this.timer);
       this.raf = this.timer = 0; this.level = 0; this.frame = 0;
+      showFrame(0);
       if (hostImg) hostImg.src = pose === 'reading' ? READING : MOUTH[0];
       if (hostImg) hostImg.dataset.pose = pose;
     },
