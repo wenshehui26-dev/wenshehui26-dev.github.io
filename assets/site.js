@@ -19,13 +19,12 @@ const cardData = {
 function renderCards(id, items) {
   const target = document.getElementById(id);
   if (!target) return;
-  target.innerHTML = items.map((item, index) => `<button class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" type="button" data-open-birth data-photo="${item.image ? `--photo:image-set(url('/assets/cards/${item.image.replace('.jpg','.webp')}?v=20261221q6') type('image/webp'),url('/assets/cards/${item.image}?v=20261221q6') type('image/jpeg'))` : ''}" aria-label="${item.title}：开始分析"><span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></button>`).join('');
+  target.innerHTML = items.map((item, index) => `<button class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" type="button" data-open-birth style="${item.image ? `--photo:url('/assets/cards/${item.image}?v=20261221q6')` : ''}" aria-label="${item.title}：开始分析"><span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></button>`).join('');
 }
 
 renderCards('popular-cards', cardData.popular);
 renderCards('love-cards', cardData.love);
 renderCards('life-cards', cardData.life);
-(() => { const els=[...document.querySelectorAll('.service-card[data-photo]')]; const apply=el=>{el.setAttribute('style',el.dataset.photo);el.removeAttribute('data-photo')}; if(!('IntersectionObserver' in window)){els.forEach(apply);return;} const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){apply(e.target);io.unobserve(e.target)}}),{rootMargin:'400px'}); els.forEach(el=>io.observe(el)); })();
 
 const rankItems = [
   ['五行合盘', '用出生五行，理解两人的相处节奏。', '木'],
