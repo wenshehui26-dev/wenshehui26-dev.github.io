@@ -609,3 +609,10 @@ body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-eve
   .tl-plaque{bottom:300px}
   [data-phase="done"] .tl-ring{translate:0 -24px}
 }
+
+/* 修复 2026-12-21v：done 结果卡仍轻微盖右筊尖和盘面下缘，
+   done 阶段盘面在 21u 基础上再上移 40px（桌面 -36→-76、手机 -24→-64）。 */
+[data-phase="done"] .tl-ring{translate:0 -76px}
+@media (max-width:640px){
+  [data-phase="done"] .tl-ring{translate:0 -64px}
+}
