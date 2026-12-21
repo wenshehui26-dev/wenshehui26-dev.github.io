@@ -51,8 +51,8 @@
 
   /* ---------- pose + 口型帧 ---------- */
   const hostImg = document.getElementById('vn-host-img');
-  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261219c', '/assets/cards/host-mouth-half.jpg?v=20261219c', '/assets/cards/host-mouth-open.jpg?v=20261219c'];
-  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261219c';
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q', '/assets/cards/host-mouth-half.jpg?v=20261221q', '/assets/cards/host-mouth-open.jpg?v=20261221q'];
+  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q';
   MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
   let pose = 'welcome';
   const lip = {
@@ -434,7 +434,7 @@
   introVideo.poster = '/assets/cards/host-welcome.jpg'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
   introVideo.hidden = true;
   stage.appendChild(introVideo);
-  const VIDEO_SRC = '/assets/video/host-intro.mp4?v=20261219c';
+  const VIDEO_SRC = '/assets/video/queen-intro.mp4?v=4';
   const VIDEO_MAX_MS = 5000; // 10 秒原片截到转身+星盘出现处淡出，首访总开场约 15 秒内
   let videoPlaying = false, videoDone = null, videoTimers = [];
   const clearVideoTimers = () => { videoTimers.forEach(id => clearTimeout(id)); videoTimers = []; };

@@ -19,7 +19,7 @@ const cardData = {
 function renderCards(id, items) {
   const target = document.getElementById(id);
   if (!target) return;
-  target.innerHTML = items.map((item, index) => `<button class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" type="button" data-open-birth style="${item.image ? `--photo:url('/assets/cards/${item.image}')` : ''}" aria-label="${item.title}：开始分析"><span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></button>`).join('');
+  target.innerHTML = items.map((item, index) => `<button class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" type="button" data-open-birth style="${item.image ? `--photo:url('/assets/cards/${item.image}?v=20261221q')` : ''}" aria-label="${item.title}：开始分析"><span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></button>`).join('');
 }
 
 renderCards('popular-cards', cardData.popular);
