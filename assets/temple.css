@@ -311,11 +311,11 @@
 .tp-title { font-size: clamp(56px, 16vw, 110px) !important; margin-top: 34vh; text-shadow: 0 4px 30px #000; }
 .tp-intro { justify-content: flex-start; }
 body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
-.temple-world { background-image: linear-gradient(180deg, #0d080533, #0d0805bb), url('/assets/cards/dark-queen.jpg') !important; background-size: cover !important; background-position: center 12% !important; }
+.temple-world { background-image: linear-gradient(180deg, #0d080533, #0d0805bb), url('/assets/cards/dark-queen.jpg?v=3') !important; background-size: cover !important; background-position: center 12% !important; }
 
 /* 深测修复 2026-12-21：宽屏无白边、顶部按钮深底可读、女王冠顶不贴边 */
 .temple-page{background:#0d0805}
-.tp-intro{background:linear-gradient(180deg,#0d080566,#0d0805cc),url('/assets/cards/dark-queen.jpg') center 12%/cover no-repeat}
+.tp-intro{background:linear-gradient(180deg,#0d080566,#0d0805cc),url('/assets/cards/dark-queen.jpg?v=3') center 12%/cover no-repeat}
 .tp-queen{object-fit:cover;object-position:center 16%;background:#0d0805}
 .temple-page .fortune-home{padding:9px 14px;border:1px solid #e8b04b55;border-radius:999px;background:#130805d9;color:#f5e6c8;backdrop-filter:blur(8px)}
 .temple-page .fortune-controls button{background:#130805d9;color:#f5e6c8;backdrop-filter:blur(8px)}
@@ -326,7 +326,7 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
 @media (min-aspect-ratio:1/1){
   .tp-queen{object-fit:contain;object-position:center top;background:#0d0805}
   .tp-intro{background:radial-gradient(ellipse at 50% 40%,#1d0f08 0,#0d0805 72%)}
-  .temple-world{background-image:linear-gradient(180deg,#0d080566,#0d0805cc),url('/assets/cards/dark-queen.jpg')!important;background-size:contain!important;background-position:center top!important;background-repeat:no-repeat!important;background-color:#0d0805}
+  .temple-world{background-image:linear-gradient(180deg,#0d080566,#0d0805cc),url('/assets/cards/dark-queen.jpg?v=3')!important;background-size:contain!important;background-position:center top!important;background-repeat:no-repeat!important;background-color:#0d0805}
 }
 
 /* 复测修复 2026-12-21c：背景放大原点改顶部，动画全程冠顶/光晕不触顶被裁 */
@@ -345,9 +345,13 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
 /* 复测修复 2026-12-21e：97d294d 终验峰值冠尖仍裁（起始余量70px→峰值0，
    源视频内含推镜放大）——顶部留白 3.5vh→9vh，女王元素整体 scale(.94) 居中
    （暗色底），temple-world 峰值 scale 1.03→1.0 不再放大，宽屏底图同步下移 */
-.tp-queen{padding-top:9vh;transform:scale(.94);transform-origin:50% 42%}
+.tp-queen{padding-top:0;transform:none}
 [data-phase="intro"] .temple-world{transform:scale(1)}
 [data-phase="incense"] .temple-world,[data-phase="ready"] .temple-world,[data-phase="charging"] .temple-world,[data-phase="throwing"] .temple-world,[data-phase="showing"] .temple-world,[data-phase="done"] .temple-world{transform:scale(1)}
 @media (min-aspect-ratio:1/1){
-  .temple-world{background-position:center 9vh!important}
+  .temple-world{background-position:center top!important}
 }
+
+/* 修复 2026-12-21f：冠尖裁切改视频本身——queen-intro.mp4 画面缩至82%居中、
+   四周填 #0d0805（332×608 不变），推镜峰值冠尖余量约55px；poster 同步。
+   上行已回退 21e 的 padding-top:9vh+scale(.94) CSS 补偿，避免双重缩小。 */
