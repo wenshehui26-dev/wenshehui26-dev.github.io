@@ -396,7 +396,16 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
    避免 letterbox 实色块形成硬框。冠尖在椭圆羽化带内渐隐，
    不再硬裁。 */
 .tp-queen{background:transparent!important;
-  -webkit-mask-image:radial-gradient(ellipse 62% 80% at 50% 47%,#000 32%,rgba(0,0,0,.3) 55%,transparent 78%);
-  mask-image:radial-gradient(ellipse 62% 80% at 50% 47%,#000 32%,rgba(0,0,0,.3) 55%,transparent 78%);
+  -webkit-mask-image:radial-gradient(ellipse 62% 95% at 50% 55%,#000 30%,rgba(0,0,0,.3) 52%,transparent 72%);
+  mask-image:radial-gradient(ellipse 62% 95% at 50% 55%,#000 30%,rgba(0,0,0,.3) 52%,transparent 72%);
   -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
   -webkit-mask-size:100% 100%;mask-size:100% 100%}
+
+/* 修复 2026-12-21i：2f6809a 终验左右底羽化有效，顶部横边仍明显、
+   冠尖峰值硬裁。mask 椭圆中心 47%→55% 下移、纵向半径 80%→95%
+   加大、transparent 78%→72% 更早淡出，顶部羽化带更宽；
+   视频整体下移 2vh，冠尖峰值溶入光晕，顶部横边消失。 */
+.tp-queen{transform:translateY(2vh)}
+@media (min-aspect-ratio:1/1){
+  .tp-queen{transform:translate(-50%,2vh)}
+}
