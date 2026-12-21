@@ -557,3 +557,33 @@ html,body,.temple-page{background:#0d0805}
 @media (min-width:641px){
   .tl-plaque{top:auto;bottom:34vh}
 }
+
+/* 修复 2026-12-21t：入庙后女王仍几乎不可见（97c17d5 终验不通过）。
+   真凶：.temple-world::before 模糊填充层虽写 z-index:-1，但负 z 子层
+   画在元素自身背景之上——整幅 blur(42px)+brightness(.28) 的暗模糊图
+   直接盖住清晰女王底图，入庙后只剩压暗模糊影子；底图本身还是烘了
+   黑边羽化的 dark-queen.jpg(624宽)。21s 只调亮度没撤覆盖层，故无效。
+   修：::before 彻底撤除；模糊填充改挂 body::before（在 temple-world
+   之下，只填 contain 空隙）；底图换入庙前同款高清 queen-intro-poster
+   (720×1280)；各阶段 filter 一律 brightness(1)；::after 只留极轻暗角。 */
+body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:url('/assets/cards/queen-intro-poster.jpg?v=1') center 18%/cover no-repeat;
+  filter:blur(42px) brightness(.35) saturate(1.15);transform:scale(1.15)}
+.temple-world{filter:brightness(1) !important;background-color:transparent !important;
+  background-image:linear-gradient(180deg,rgba(13,8,5,.04),rgba(13,8,5,.22)),url('/assets/cards/queen-intro-poster.jpg?v=1') !important}
+[data-phase] .temple-world{filter:brightness(1) !important}
+.temple-world::before{content:none !important;display:none !important}
+.temple-world::after{background:radial-gradient(ellipse at 50% 42%,transparent 72%,rgba(0,0,0,.28) 100%) !important}
+@media (min-aspect-ratio:1/1){
+  .temple-world::before{content:none !important;display:none !important}
+  .temple-world::after{background:radial-gradient(ellipse at 50% 42%,transparent 72%,rgba(0,0,0,.28) 100%) !important}
+}
+@media (min-width:641px){
+  .temple-world{background-size:100% 100%,contain !important;
+    background-position:0 0,center top !important;background-repeat:no-repeat !important}
+}
+@media (max-width:640px){
+  .temple-world::before{content:none !important;display:none !important}
+  .temple-world{background-size:100% 100%,auto 86dvh !important;
+    background-position:0 0,center 96px !important;background-repeat:no-repeat !important}
+}
