@@ -226,7 +226,7 @@
         if (!r.ok) { payShow('下单失败', '', String(d.error || r.status), null, { text: '重试', fn: begin }); return; }
         const orderId = d.orderId, expiresAt = d.expires_at;
         const payable = ((d.payable_cents || d.amount_cents) / 100).toFixed(2);
-        payShow(({bazi_basic:'基础解读',bazi_deep:'完整深批',match_report:'合盘完整报告'}[product]||'解读') + ' · 请支付 ¥' + payable, '', '支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续，请勿关闭页面。', null,
+        payShow(({bazi_basic:'基础解读',bazi_deep:'完整深批',match_report:'合盘完整报告'}[product]||'解读') + ' · 请支付 ¥' + payable, '', '支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续，请勿关闭页面。如跳转到支付宝首页/商家页，请返回收银台保存二维码，用支付宝扫一扫付款。', null,
           d.checkout_url ? { text: '打开支付宝收银台 ¥' + payable, fn: () => window.open(d.checkout_url, '_blank') } : null);
         const tick = () => {
           const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
