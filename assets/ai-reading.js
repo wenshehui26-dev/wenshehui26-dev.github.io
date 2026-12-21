@@ -230,10 +230,12 @@
         if (r.status === 429) { payShow('操作太频繁', '', '今天下单次数过多，请明天再试。', null, null); return; }
         if (!r.ok) { payShow('下单失败', '', String(d.error || r.status), null, { text: '重试', fn: begin }); return; }
         const orderId = d.orderId, expiresAt = d.expires_at;
-        payShow(({bazi_basic:'基础解读',bazi_deep:'完整深批',match_report:'合盘完整报告'}[product]||'解读') + ' · 请支付 ¥' + (d.amount_cents / 100).toFixed(2), '', '请按此金额准确支付，到账后自动继续，请勿关闭页面。', PAY_QR[product], null);
+        const payable = ((d.payable_cents || d.amount_cents) / 100).toFixed(2);
+        payShow(({bazi_basic:'基础解读',bazi_deep:'完整深批',match_report:'合盘完整报告'}[product]||'解读') + ' · 请支付 ¥' + payable, '', '支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续，请勿关闭页面。', null,
+          d.checkout_url ? { text: '打开支付宝收银台 ¥' + payable, fn: () => window.open(d.checkout_url, '_blank') } : null);
         const tick = () => {
           const left = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
-          el.querySelector('.ai-pay-sub').textContent = '10 分钟内有效 · 剩余 ' + String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+          el.querySelector('.ai-pay-sub').textContent = '订单有效 · 剩余 ' + String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
         };
         tick(); payTick = setInterval(tick, 1000);
         payPoll = setInterval(async () => {
