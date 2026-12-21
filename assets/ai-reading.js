@@ -7,8 +7,6 @@
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
   const API = 'https://api.yizhige.top';
-  const QR_BASE = '/assets/';   // 收款码图片已迁入本站仓库 assets/（qr_990.png / qr_1990.png），不再依赖老版 bazi 仓库
-  const PAY_QR = { bazi_basic: 'qr_990.png', bazi_deep: 'qr_1990.png', match_report: 'qr_990.png' };
   const HOURS = ['子时', '丑时', '寅时', '卯时', '辰时', '巳时', '午时', '未时', '申时', '酉时', '戌时', '亥时'];
   const SYSTEM = '你是融合中国传统命理学与现代心理学的八字大师，精通《渊海子平》《三命通会》《五行大义》《滴天髓》《穷通宝鉴》等典籍。解读风格神秘有温度，言辞精准，善于说出让人"被看穿"的感觉。不夸张，不做绝对断言。可以谈性格倾向、行为模式和阶段节奏；不断言用户过往的具体经历，不编造具体事件，不预测疾病、死亡、灾难，不给医疗、投资、法律方面的具体建议。涉及年份和月份时只说阶段特征，不下确定性结论。论命次序：先看调候（寒暖燥湿，夏生喜水润、冬生喜火暖），再看日主旺衰（得令、得地、得势，得令最重）与格局清浊；用神取扶抑、调候、通关三法，命局有偏枯如病、大运流年补上所缺如药，谈阶段节奏时可借此说明；神煞只作辅助，不单独下结论。感情与姻缘话题不说宿命、不制造焦虑：不用「注定」「这辈子」等恐吓性表述，不预言某年某月一定会遇到某人，不替用户做分手、复合、追人等决定；先安抚情绪，再谈相处模式，落点放在用户自己能调整的地方。';
   const FOCUS = '综合（综合四柱、五行、事业、财运、感情与大运，给出完整解读。）';
@@ -196,18 +194,15 @@
     const el = document.createElement('div');
     el.className = 'ai-pay'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
     el.innerHTML = '<div class="ai-pay-box"><button type="button" class="ai-pay-close" aria-label="关闭">✕</button>'
-      + '<div class="ai-pay-title"></div><div class="ai-pay-sub"></div><img class="ai-pay-qr" alt="收款码"><div class="ai-pay-tip"></div>'
+      + '<div class="ai-pay-title"></div><div class="ai-pay-sub"></div><div class="ai-pay-tip"></div>'
       + '<button type="button" class="ai-pay-btn" hidden></button></div>';
     document.body.appendChild(el);
     payEl = el; return el;
   }
   const payStop = () => { clearInterval(payPoll); clearInterval(payTick); payPoll = payTick = null; };
-  function payShow(title, sub, tip, qr, btn) {
+  function payShow(title, sub, tip, _qr, btn) { // PerPay 收银台：无二维码图，旧微信码残留已清
     const el = payUI(), q = s => el.querySelector(s);
     q('.ai-pay-title').textContent = title; q('.ai-pay-sub').textContent = sub || ''; q('.ai-pay-tip').textContent = tip || '';
-    const img = q('.ai-pay-qr');
-    if (qr) { img.onerror = () => { q('.ai-pay-tip').textContent = '收款码图片没有加载出来，请关闭后刷新页面重试。'; }; img.src = QR_BASE + qr + '?v=20261219c'; img.style.display = 'block'; }
-    else { img.style.display = 'none'; }
     const b = q('.ai-pay-btn');
     if (btn) { b.hidden = false; b.textContent = btn.text; b.onclick = btn.fn; } else { b.hidden = true; b.onclick = null; }
   }
@@ -225,7 +220,7 @@
           d = await r.json().catch(() => ({}));
         } catch (e) { if (my === payTok) payShow('网络错误', '', '网络不稳，请重试。', null, { text: '重试', fn: begin }); return; }
         if (my !== payTok) return;
-        if (r.status === 409) { payShow('当前有人在付款', '', '同一金额同一时间只能处理一单，请 ' + (d.retry_after || 30) + ' 秒后重试。', null, { text: '重试', fn: begin }); return; }
+        if (r.status === 409) { payShow('下单繁忙', '', '请 ' + (d.retry_after || 30) + ' 秒后重试。', null, { text: '重试', fn: begin }); return; }
         if (r.status === 400 && d.error === 'not_needed') { finish('not_needed'); return; }
         if (r.status === 429) { payShow('操作太频繁', '', '今天下单次数过多，请明天再试。', null, null); return; }
         if (!r.ok) { payShow('下单失败', '', String(d.error || r.status), null, { text: '重试', fn: begin }); return; }

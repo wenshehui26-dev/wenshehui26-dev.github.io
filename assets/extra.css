@@ -7,3 +7,16 @@
 @media (prefers-reduced-motion: reduce) { .fab-fortune { animation: none; } }
 
 /* 客服面板打开时隐藏悬浮按钮，避免互相遮挡 */
+
+/* 深测修复 2026-12-21：轮播右侧卡片文字不截断、悬浮钮不压文案、吸顶不压标题、底栏/弹窗不压文案 */
+html{scroll-padding-top:112px}
+.catalog-section,.rank-section,.reviews-section,.faq-section{scroll-margin-top:112px}
+.featured-track{padding:0 16px;scroll-padding-left:16px}
+.featured-card{flex-basis:min(340px,calc(100vw - 72px));width:min(340px,calc(100vw - 72px))}
+.feature-copy{right:16px;padding-right:118px}
+.feature-copy h2,.feature-copy p{overflow-wrap:anywhere}
+.fab-fortune{height:38px;font-size:12px;opacity:.94}
+.site-footer{padding-bottom:calc(116px + env(safe-area-inset-bottom,0px))}
+.promo-overlay{padding:16px}
+.promo-dialog{width:min(100%,400px);max-height:88dvh;overflow-y:auto}
+@media (max-width:420px){.featured-track{padding:0 14px}.feature-copy{padding-right:104px}}

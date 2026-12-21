@@ -5,7 +5,7 @@ body[data-birth-mode="match"] #vn-intro,
 body[data-birth-mode="match"] #birth-form,
 body[data-birth-mode="match"] #vn-progress,
 body[data-birth-mode="match"] #chart-result,
-body[data-birth-mode="match"] .vn-skip { display: none !important; }
+/* 合盘开场也要能跳过故事直达第一问，skip 按钮由 vn-match.js 控制显隐 */
 body:not([data-birth-mode="match"]) #match-form,
 body:not([data-birth-mode="match"]) #match-progress,
 body:not([data-birth-mode="match"]) #match-result { display: none !important; }

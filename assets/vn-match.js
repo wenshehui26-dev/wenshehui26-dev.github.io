@@ -144,7 +144,7 @@
       b.setAttribute('aria-pressed', 'false');
       const m = document.createElement('b'); m.textContent = main; b.appendChild(m);
       if (sub) { const s = document.createElement('small'); s.textContent = sub; b.appendChild(s); }
-      b.addEventListener('click', () => {
+      const pick = () => {
         if (advancing || cur !== stepIdx) return; // 防双击跳题 + 步号校验
         advancing = true;
         wrap.querySelectorAll('.is-picked').forEach(x => { x.classList.remove('is-picked'); x.setAttribute('aria-pressed', 'false'); });
@@ -152,7 +152,10 @@
         const echo = sub && val !== 'unknown' ? `${main}（${sub}）` : (val === 'unknown' ? '不确定' : main);
         const id = setTimeout(() => { chipTimers.delete(id); onPick(val, echo); }, 220);
         chipTimers.add(id);
-      });
+      };
+      // pointerdown 先于 hover/布局位移触发，解决性别/时辰第一下被吞要点两次；click 作键盘兜底，advancing 防重复
+      b.addEventListener('pointerdown', pick);
+      b.addEventListener('click', pick);
       wrap.appendChild(b);
     });
     return wrap;
@@ -172,7 +175,7 @@
       if (s.t === 'date') { inp.type = 'date'; inp.required = true; inp.max = today; }
       else { inp.type = 'text'; inp.maxLength = 20; inp.placeholder = s.ph || ''; }
       wrap.appendChild(inp); st.appendChild(wrap);
-      const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'vn-next'; nx.setAttribute('aria-label', '继续'); nx.textContent = '→';
+      const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'vn-next'; nx.setAttribute('aria-label', '继续'); nx.textContent = s.t === 'name' ? (i === STEPS.length - 1 ? '开始合盘 →' : '继续 →') : '→'; if (s.t === 'name') nx.classList.add('vn-next-text');
       const go = () => {
         if (advancing || cur !== i) return;
         if (s.t === 'date') {
@@ -247,7 +250,7 @@
     introActive = false;
     introEl.hidden = true;
     const skip = overlay.querySelector('[data-skip-intro]');
-    if (skip) skip.style.removeProperty('display');
+    if (skip) { skip.hidden = true; skip.style.removeProperty('display'); }
     stepEls.forEach((s, idx) => { s.hidden = idx !== i; });
     paintProgress();
     syncPicked();

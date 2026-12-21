@@ -182,10 +182,20 @@
       } else rows.push(NO_DAYUN);
       return [{ rows, html: bars(c, GROUPS) }];
     } },
-    path: { name: '职涯命盘', basis: '八步大运天干对日主的十神（按大运阶段计）', build(p) {
-      if (!p.dayun) return [{ rows: [NO_DAYUN] }];
+    path: { name: '职涯命盘', basis: '十神分布与八步大运天干对日主的十神（按大运阶段计）；与事业方向分析的区别：这里看人生阶段的节奏与转折，不看行业适配', build(p) {
+      const t = topOf(p.byGroup, GROUPS), weak = GROUPS.filter(g => p.byGroup[g] === 0);
+      const rows = [
+        ['性格优势', t.keys.length ? t.keys.map(g => `${g}：${GROUP_CHAR[g]}`).join('；') + '。这是你做事时最顺手的底色，选方向时优先让它有发挥空间。' : '十神分布偏均衡，优势更看后天积累与选择。'],
+        ['格局底色', `命盘格局为「${p.zhengge}」（按月令${p.monthBr}本气取格的简化通行取法）。它描述的是你长期的行事风格，不是某一份工作的答案。`]
+      ];
+      if (weak.length) rows.push(['需要补位', `${weak.join('、')}不显：这类力量在生活里要靠意识去补，比如找互补的伙伴、或给自己定外部规则。`]);
+      if (!p.dayun) { rows.push(NO_DAYUN); return [{ rows, html: bars(p.byGroup, GROUPS) }]; }
+      rows.push(dayunLine(p));
+      const nxt = p.dayun[p.cur + 1];
+      rows.push(nxt ? ['下一阶段', `约 ${nxt.age} 岁起进入「${nxt.gz}」大运，天干对你是「${nxt.god}」：${GOD_PHASE[nxt.god]}提前一两年为这个节奏做准备，转折会顺很多。`]
+        : ['下一阶段', '八步大运已经走完，后面的节奏更看流年与自己的选择。']);
       const tl = '<ol class="sr-tl">' + p.dayun.map((r, i) => `<li${i === p.cur ? ' class="is-now"' : ''}><b>${r.age} 岁起${i === p.cur ? ' · 当前阶段' : ''}</b><span>${esc(r.gz)}　${esc(r.god)}</span><em>${esc(GOD_PHASE[r.god])}</em></li>`).join('') + '</ol>';
-      return [{ rows: [dayunLine(p)], html: tl }];
+      return [{ rows, html: bars(p.byGroup, GROUPS) + tl }];
     } },
     balance: { name: '平衡与成长', basis: '天干与地支本气的五行个数', build(p) {
       const lack = ELS.filter(e => p.el[e] === 0), many = ELS.filter(e => p.el[e] >= 3);

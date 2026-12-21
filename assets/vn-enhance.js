@@ -396,7 +396,7 @@
       } else {
         b.textContent = opt.textContent;
       }
-      b.addEventListener('click', () => {
+      const pick = () => {
         if (st.dataset.advancing === '1') return; // 防双击跳题
         st.dataset.advancing = '1';
         sel.value = opt.value;
@@ -410,7 +410,9 @@
           if (n) n.click();
         }, 220);
         chipTimers.add(id);
-      });
+      };
+      b.addEventListener('pointerdown', pick); // 第一下即选中，不被 hover/位移吞掉
+      b.addEventListener('click', pick);
       chips.appendChild(b);
     });
     if (wrap) wrap.after(chips); else st.appendChild(chips);
@@ -643,7 +645,7 @@
         actions.style.cssText = 'display:flex;gap:8px;margin-top:12px';
         actions.innerHTML =
           '<button type="button" data-result-act="again" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b66;background:transparent;color:#f0c775;cursor:pointer">再看一次</button>'
-          + '<button type="button" data-result-act="back" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">返回</button>';
+          + '<button type="button" data-result-act="back" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">返回首页</button>';
         result.appendChild(actions);
       }
     };
@@ -654,7 +656,7 @@
       speaker.stop();
       if (b.dataset.resultAct === 'again') {
         if (window.BirthReset) window.BirthReset.reset(null); // 同服务重开：状态干净、直达第一问
-      } else if (window.BirthDialog) window.BirthDialog.close();
+      } else if (window.BirthDialog) window.BirthDialog.goHome(); // 结果页返回直达首页，不绕回介绍页
     });
     sync();
   }

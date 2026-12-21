@@ -169,3 +169,5 @@
   width: 26px; background: var(--gold); opacity: 1;
   box-shadow: 0 0 8px #ffd23088;
 }
+
+.vn-next-text{width:auto!important;padding:0 18px;border-radius:999px;font-size:14px;font-weight:700;white-space:nowrap}

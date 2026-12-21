@@ -141,7 +141,11 @@ document.addEventListener('click', event => {
   }
   const trigger = event.target.closest('[data-open-birth]');
   if (trigger) openBirth();
-  if (event.target.closest('[data-close-birth]') || event.target === birthOverlay) closeBirth();
+  if (event.target.closest('[data-close-birth]') || event.target === birthOverlay) {
+    const box = birthOverlay && birthOverlay.querySelector('.vn-textbox');
+    if (box && (box.classList.contains('is-result') || box.classList.contains('is-match-result'))) goHome(); // 结果页关闭直达首页
+    else closeBirth();
+  }
   if (event.target.closest('[data-open-search]')) {
     const query = window.prompt('搜寻命理主题');
     if (query?.trim()) showToast(`已为你找到「${query.trim()}」相关主题`);
