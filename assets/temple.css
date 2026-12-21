@@ -416,3 +416,14 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
    alpha≈0.98，边缘亮度阶跃 16→1），中心脸部原样。CSS mask 撤除，
    避免双重羽化。 */
 .tp-queen{-webkit-mask-image:none;mask-image:none}
+
+/* 修复 2026-12-21k：f0b58ac 终验冠尖渐隐已过，但中央黑色竖矩形与
+   外侧浅灰紫模糊背景明暗分界明显、顶部横边仍在——真凶是背景太亮、
+   视频羽化到纯黑。模糊层 brightness .5→.22 大幅压暗（入庙后
+   temple-world 模糊层 .45 同步 .22），页面底色统一 #0d0805，
+   矩形黑边与背景同色融入，顶部横边同理消失。 */
+html,body,.temple-page{background:#0d0805}
+.tp-intro::before{filter:blur(42px) brightness(.22) saturate(1.15)}
+@media (min-aspect-ratio:1/1){
+  .temple-world::before{filter:blur(42px) brightness(.22) saturate(1.15)}
+}
