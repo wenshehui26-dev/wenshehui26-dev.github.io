@@ -59,7 +59,7 @@
     const s = SERVICES[key];
     curKey = key;
     page.style.setProperty('--acc', s.acc);
-    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}?v=20261221q3')`);
+    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}?v=20261221q4')`);
     page.dataset.key = key;
     $('.svc-tag').textContent = s.tag;
     $('#svc-title').textContent = s.title;

@@ -51,8 +51,8 @@
 
   /* ---------- pose + 口型帧 ---------- */
   const hostImg = document.getElementById('vn-host-img');
-  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q3', '/assets/cards/host-mouth-half.jpg?v=20261221q3', '/assets/cards/host-mouth-open.jpg?v=20261221q3'];
-  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q3';
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q4', '/assets/cards/host-mouth-half.jpg?v=20261221q4', '/assets/cards/host-mouth-open.jpg?v=20261221q4'];
+  const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q4';
   MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
   /* 口型帧叠放：切 src 时新图未解码完浏览器继续显示旧图，160ms 切帧永远赶不上，
      嘴看起来不动。改为三帧预叠在舞台上、切 opacity，零解码延迟。 */
@@ -71,7 +71,7 @@
   }
   const showFrame = f => {
     mouthFrames.forEach((im, i) => { if (im && i > 0) im.style.opacity = i === f ? '1' : '0'; });
-    if (hostImg) hostImg.src = MOUTH[0];
+    /* 不重置底图 src：每160ms重置会让慢网下底图反复重载、女王消失黑屏(2026-12-21录屏) */
   };
   let pose = 'welcome';
   const lip = {
@@ -475,7 +475,7 @@
   introVideo.muted = true; introVideo.defaultMuted = true; introVideo.playsInline = true;
   introVideo.setAttribute('playsinline', ''); introVideo.setAttribute('aria-hidden', 'true');
   introVideo.preload = 'none';
-  introVideo.poster = '/assets/cards/hero-bazi.jpg?v=20261221q3'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
+  introVideo.poster = '/assets/cards/hero-bazi.jpg?v=20261221q4'; // 视频没播出来时不黑屏 // 页面加载不下载，首访打开弹窗才设 src
   introVideo.hidden = true;
   stage.appendChild(introVideo);
   const VIDEO_SRC = '/assets/video/queen-intro-hd.mp4?v=2';
@@ -500,9 +500,8 @@
     if (!introVideo.getAttribute('src')) introVideo.src = VIDEO_SRC;
     introVideo.hidden = false;
     introVideo.style.transition = 'opacity .35s ease';
-    introVideo.style.opacity = '1';
+    introVideo.style.opacity = '0'; // 未真播放前不盖舞台:女王静态图保持可见,不黑屏
     stage.classList.add('has-intro-video');
-    box.style.visibility = 'hidden'; // 视频期隐藏台词框与箭头，不剧透不重复
     try { introVideo.currentTime = 0; } catch (e) { /* 未加载时忽略 */ }
     const p = introVideo.play();
     if (p && p.catch) p.catch(() => endIntroVideo()); // 自动播放被拦/加载失败 → 直接进开场白
@@ -512,6 +511,7 @@
       if (videoPlaying && introVideo.currentTime < 0.1 && !introVideo.ended) endIntroVideo();
     }, 2500));
   };
+  introVideo.addEventListener('playing', () => { if (videoPlaying) { introVideo.style.opacity = '1'; box.style.visibility = 'hidden'; } });
   introVideo.addEventListener('ended', () => endIntroVideo());
   introVideo.addEventListener('error', () => endIntroVideo());
   stage.addEventListener('click', () => { if (videoPlaying) endIntroVideo(); }); // 点舞台跳过视频，进开场白
