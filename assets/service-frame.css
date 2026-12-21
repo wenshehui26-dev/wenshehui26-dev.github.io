@@ -78,3 +78,7 @@ body.svc-open { overflow: hidden; }
   .svc-art { flex-basis: 240px; }
   .svc-glyph { font-size: 52px; }
 }
+
+/* 2026-12-21 森林:有的板块还是晃——服务页大字浮动停、顶图/大字视差停,画面静止 */
+.svc-glyph{animation:none;translate:none}
+.svc-photo{translate:none;transition:none}

@@ -18,7 +18,7 @@
     repeating-linear-gradient(0deg, rgba(255, 210, 48, .16) 0 1px, transparent 1px 34px),
     linear-gradient(90deg, #160d07, #2d1b0d 52%, #160d07);
   box-shadow: inset 0 0 40px #000000aa;
-  transition: transform 1.35s cubic-bezier(.22, .8, .2, 1), opacity .4s ease 1s;
+  transition: transform .8s cubic-bezier(.22, .8, .2, 1), opacity .3s ease .55s; /* 2026-12-21 门开加快,少晃 */
 }
 .vn-door-l { transform-origin: left center; transform: rotateY(82deg); }
 .vn-door-r { transform-origin: right center; transform: rotateY(-82deg); }

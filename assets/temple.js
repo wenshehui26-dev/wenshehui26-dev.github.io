@@ -53,8 +53,8 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     const tick = () => {
       const t = performance.now() / 1000;
       cx += (tx - cx) * .08; cy += (ty - cy) * .08;
-      world.style.setProperty('--px', (cx + Math.sin(t * .6) * .3).toFixed(3));
-      world.style.setProperty('--py', (cy + Math.cos(t * .45) * .18).toFixed(3));
+      world.style.setProperty('--px', cx.toFixed(3)); // 2026-12-21 去闲置自主摆动(sin/cos),不动手画面静止
+      world.style.setProperty('--py', cy.toFixed(3));
       requestAnimationFrame(tick);
     };
     tick();

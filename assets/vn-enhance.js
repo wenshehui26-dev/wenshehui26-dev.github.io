@@ -105,14 +105,16 @@
       } catch (e) { this.ctx = null; this.ctxReady = Promise.resolve(); }
       return this.ctxReady;
     },
-    startTimer() { // 说话期间定时切三帧保底；首帧立即切，不等第一个 interval
-      // 不受 reduce/语音开关影响：口型是说话反馈，关声音/音频失败时打字期也要动
-      if (pose !== 'welcome' || this.timer) return;
+    startTimer(ms) { // 说话期间定时切三帧；首帧立即切。ms:有声160,无声兜底280降频
+      if (pose !== 'welcome') return;
+      const interval = ms || 160;
+      if (this.timer && this.interval === interval) return;
       let i = 1;
       clearInterval(this.timer);
+      this.interval = interval;
       const seq = [2, 1, 2, 0];
       this.set(seq[0]);
-      this.timer = setInterval(() => { this.set(seq[i++ % seq.length]); }, 160);
+      this.timer = setInterval(() => { this.set(seq[i++ % seq.length]); }, interval);
     },
     /* 尝试把 audio 路由进 ctx 做音量口型；ctx 没 running 就不路由（否则声音被吞），返回是否路由成功 */
     route(audio) {
@@ -174,24 +176,33 @@
       preloaded.forEach(a => { try { a.pause(); } catch (e) { /* 忽略 */ } });
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     },
-    /* onDone：这句说完/失败/无声时回调一次（开场自动推进靠它）；被新一句打断则不回调 */
-    say(el, text, lang, onDone) {
+    /* onDone：说完/失败/无声回调一次；opts.onStart(audible)：声音真出声(playing/TTS onstart)
+       或确定无声时回调一次——打字与口型等它才开始，嘴声同步（2026-12-21 森林:
+       嘴一直动没声音、过一会才有声音。真凶是口型不等音频加载就先动）。 */
+    say(el, text, lang, onDone, opts) {
       this.stop();
       this.currentEl = el;
       const my = sayGen;
-      let done = false;
-      const finish = () => { if (!done && my === sayGen) { done = true; if (!typingEl) lip.restore(); if (onDone) onDone(); } };
-      lip.startTimer(); // 嘴型不等音频 ctx 就绪（最长等 350ms），开口即动；关语音也动（打字期视觉反馈）
-      if (!this.on) { later(finish, 0); return; }
+      let done = false, started = false;
+      const fireStart = audible => {
+        if (started || my !== sayGen) return;
+        started = true;
+        lip.startTimer(audible ? 160 : 280); // 有声正常频,无声兜底降频
+        if (opts && opts.onStart) opts.onStart(audible);
+      };
+      const finish = () => { if (!done && my === sayGen) { done = true; fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      // 预加载后续台词,下一句不等网络
+      preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean));
+      if (!this.on) { fireStart(false); later(finish, 0); return; }
       const src = el.dataset.voice;
       if (src) {
         const playDirect = () => { // 降级：直放新 audio 元素，不经 ctx，不吞声；口型走定时帧
           if (my !== sayGen) return;
           const a = new Audio(src);
           this.audio = a;
+          a.addEventListener('playing', () => fireStart(true)); // 真出声才动嘴
           a.addEventListener('ended', finish);
           a.addEventListener('error', finish); // 文件坏了：无声推进，不卡住对话
-          lip.startTimer();
           const p = a.play();
           if (p && p.catch) p.catch(finish);
         };
@@ -204,9 +215,10 @@
           this.audio = a;
           const onEnded = () => { a.removeEventListener('ended', onEnded); finish(); };
           const onError = () => { a.removeEventListener('error', onError); finish(); };
+          a.addEventListener('playing', () => fireStart(true)); // 真出声才动嘴
           a.addEventListener('ended', onEnded);
           a.addEventListener('error', onError);
-          lip.startTimer(); const routed = false; // 真机 analyser 常读到零振幅致嘴不动，改定时切帧保底
+          const routed = false; // 真机 analyser 常读到零振幅致嘴不动，改定时切帧保底
           const p = a.play();
           if (p && p.catch) p.catch(() => {
             // 路由/授权被拒：换直放元素重试一次，仍失败才无声推进
@@ -222,8 +234,8 @@
         later(go, 350);
         return;
       }
-      if (el.hasAttribute('data-no-voice')) { later(finish, 0); return; } // 显式无声：不朗读
-      if (!('speechSynthesis' in window)) { later(finish, 0); return; }
+      if (el.hasAttribute('data-no-voice')) { fireStart(false); later(finish, 0); return; } // 显式无声：不朗读,嘴降频跟打字
+      if (!('speechSynthesis' in window)) { fireStart(false); later(finish, 0); return; }
       const lg = lang || el.dataset.lang || 'zh-CN';
       const u = new SpeechSynthesisUtterance(text);
       u.lang = lg; u.rate = 0.95; u.pitch = 1.12;
@@ -235,7 +247,7 @@
       const voices = window.speechSynthesis.getVoices();
       const v = voices.find(x => norm(x) === lg.toLowerCase()) || voices.find(x => norm(x).startsWith('zh'));
       if (v) u.voice = v;
-      u.onstart = () => lip.startTimer();
+      u.onstart = () => fireStart(true); // TTS 真出声才动嘴
       u.onend = finish;
       window.speechSynthesis.speak(u);
     }
@@ -287,29 +299,39 @@
       if (typed && spoken && !fired) { fired = true; lip.restore(); if (onDone) onDone(); }
     };
     typeState = { el, markTyped: () => { typed = true; maybeDone(); } };
-    const speak = () => speaker.say(el, full, el.dataset.lang, () => { spoken = true; maybeDone(); });
+    const speak = onStart => speaker.say(el, full, el.dataset.lang, () => {
+      spoken = true;
+      if (typingEl === el) lip.startTimer(280); // 声音先结束,剩余打字期嘴降频
+      maybeDone();
+    }, { onStart });
     if (reduce) {
       el.textContent = full; markDone(el); typed = true;
       typeTimer = setTimeout(() => { if (my === token) speak(); }, Math.max(0, delay || 0));
       return;
     }
     const chars = [...full];
-    let n = 0;
+    let n = 0, begun = false;
     typingEl = el;
     el.textContent = '';
     el.classList.add('is-typing');
     const tick = () => {
       if (my !== token) return;
-      lip.startTimer(); // 打字全程嘴动（音频先结束/失败也不停，maybeDone 才恢复）
       n += 1;
       el.textContent = chars.slice(0, n).join('');
       if (n >= chars.length) { typingEl = null; markDone(el); typed = true; maybeDone(); return; }
       typeTimer = setTimeout(tick, /[，。！？、…—]/.test(chars[n - 1]) ? 90 : 35);
     };
+    const begin = () => { // 声音出声(或确定无声/超时)才打字,嘴声同步开始
+      if (begun || my !== token || typed) return;
+      begun = true;
+      tick();
+    };
     typeTimer = setTimeout(() => {
       if (my !== token) return;
-      speak(); // 首句贴近手势：延迟只剩调用方给的 delay（开场/第一问为 0）
-      tick();
+      speak(() => begin());
+      // 配音加载慢:最多等 1200ms 就先打字(嘴已由 fireStart 降频兜底或仍静止),
+      // 声音随后到时 playing 事件把口型提回正常频,不再嘴先动半天没声音
+      later(() => { if (!begun && my === token) { lip.startTimer(280); begin(); } }, 1200);
     }, Math.max(0, delay || 0));
   };
 

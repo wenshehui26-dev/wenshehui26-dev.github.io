@@ -86,7 +86,7 @@
 .tl-lantern { top: -2vh; width: calc(var(--u) * 17); height: calc(var(--u) * 37); transform-origin: 50% 0; animation: tp-swing 7s ease-in-out infinite alternate; }
 .tl-lantern.l { left: calc(50% - var(--pl) - var(--u) * 1); }
 .tl-lantern.r { right: calc(50% - var(--pl) - var(--u) * 1); animation-delay: -2.4s; }
-@keyframes tp-swing { from { rotate: -1deg; } to { rotate: 1deg; } }
+@keyframes tp-swing { from { rotate: -.4deg; } to { rotate: .4deg; } } /* 2026-12-21 灯笼摆动再减 */
 .tl-lantern i { position: absolute; display: block; }
 .tl-lantern .ls { left: 50%; top: 0; width: 1px; height: calc(var(--u) * 8); background: #c9a45a; }
 .tl-lantern .lc { left: 50%; width: calc(var(--u) * 8); height: calc(var(--u) * 3); margin-left: calc(var(--u) * -4); background: linear-gradient(#f3d98b, #b58a2e); border-radius: 2px; }

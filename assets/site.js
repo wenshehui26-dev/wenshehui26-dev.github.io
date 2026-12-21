@@ -308,6 +308,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
   };
   track.addEventListener('pointerdown', pause);
   track.addEventListener('wheel', pause, { passive: true });
+  if (true) return; // 2026-12-21 森林:画面晃——轮播取消自动滚动,手动滑
   setInterval(() => {
     if (paused || document.hidden) return;
     const card = track.querySelector('.featured-card');
@@ -321,7 +322,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
 
 // 2.5D tilt: service/hero cards tilt toward pointer/touch position, reset on leave
 (() => {
-  const MAX_DEG = 8;
+  const MAX_DEG = 3; // 2026-12-21 倾斜减幅防晃
   const reset = (el) => { el.style.setProperty('--tilt-x', '0deg'); el.style.setProperty('--tilt-y', '0deg'); };
   const applyTilt = (el, clientX, clientY) => {
     const r = el.getBoundingClientRect();
@@ -337,12 +338,13 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
   const bind = (el) => {
     const big = el.classList.contains('featured-card');
     if (big) {
-      el.addEventListener('pointermove', (e) => applyTilt(el, e.clientX, e.clientY));
+      // 2026-12-21 森林:有的板块还是晃——大图触屏不再倾斜(滑动时画面跳),只鼠标倾斜且减幅
+      const mouseOnly = (e) => e.pointerType !== 'touch';
+      el.addEventListener('pointermove', (e) => { if (mouseOnly(e)) applyTilt(el, e.clientX, e.clientY); });
       el.addEventListener('pointerleave', () => reset(el));
-      el.addEventListener('pointerdown', (e) => applyTilt(el, e.clientX, e.clientY));
+      el.addEventListener('pointerdown', (e) => { if (mouseOnly(e)) applyTilt(el, e.clientX, e.clientY); });
       el.addEventListener('pointerup', () => reset(el));
-      el.addEventListener('touchmove', (e) => { if (e.touches[0]) applyTilt(el, e.touches[0].clientX, e.touches[0].clientY); }, { passive: true });
-      el.addEventListener('touchend', () => reset(el));
+      el.addEventListener('pointercancel', () => reset(el));
       return;
     }
     const mouse = (e) => e.pointerType !== 'touch';
