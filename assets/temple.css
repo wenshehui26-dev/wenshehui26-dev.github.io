@@ -529,3 +529,31 @@ html,body,.temple-page{background:#0d0805}
     width:min(86vw,340px);height:calc(min(86vw,340px)*.35)}
   .tp-hint{bottom:max(10px,env(safe-area-inset-bottom))}
 }
+
+/* 修复 2026-12-21s：庙内上香后女王被压暗到几乎不可见（浏览器验证）。
+   真凶叠加三层：①各阶段 filter 默认 .45/ask .62 ②底图渐变遮罩
+   #0d080533→#0d0805bb（宽屏 66→cc，底部 73–80% 黑）③::after 暗角
+   +宽屏 rgba(13,8,5,.55) 全屏暗层。上香后 filter 虽为 1，女王实际
+   只剩约 1/4 亮度。修：各阶段 brightness 不低于 .8；底图遮罩降到
+   8%→38%；::after 暗角减半、宽屏撤 .55 全屏暗层；模糊填充层
+   .09→.28 只作氛围。宽屏牌匾 top:21vh 正压女王脸，移裙摆上方。 */
+.temple-world{filter:brightness(.82)}
+[data-phase="ask"] .temple-world{filter:brightness(.88)}
+[data-phase="intro"] .temple-world{filter:brightness(.92)}
+[data-phase="incense"] .temple-world,[data-phase="ready"] .temple-world,
+[data-phase="charging"] .temple-world,[data-phase="throwing"] .temple-world,
+[data-phase="showing"] .temple-world,[data-phase="done"] .temple-world{filter:brightness(1)}
+.temple-world{background-image:linear-gradient(180deg,#0d080514,#0d080561),url('/assets/cards/dark-queen.jpg?v=4') !important}
+.temple-world::after{background:
+  radial-gradient(ellipse at 50% 42%,transparent 58%,#00000059 100%),
+  linear-gradient(180deg,#00000026,transparent 30%,transparent 70%,#0000004d)}
+@media (min-aspect-ratio:1/1){
+  .temple-world::before{filter:blur(42px) brightness(.28) saturate(1.15)}
+  .temple-world::after{background:
+    linear-gradient(90deg,#0d0805b3 0,#0d080566 39%,transparent 47%,transparent 53%,#0d080566 61%,#0d0805b3 100%),
+    radial-gradient(ellipse at 50% 42%,transparent 58%,#00000059 100%),
+    linear-gradient(180deg,#00000026,transparent 30%,transparent 70%,#0000004d)}
+}
+@media (min-width:641px){
+  .tl-plaque{top:auto;bottom:34vh}
+}
