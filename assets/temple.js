@@ -179,9 +179,9 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     el.moons.forEach(m => { m.style.opacity = 0; });
     const anims = el.moons.map((m, i) => {
       const side = i ? 1 : -1;
-      const fx = side * (7 + Math.random() * 13) * u, fy = (-4 + Math.random() * 9) * u;
+      const fx = side * (6 + Math.random() * 10) * u, fy = (-3 + Math.random() * 6) * u;
       const rz = Math.random() * 100 - 50;
-      const sx = side * 3 * u, sy = 18 * u;
+      const sx = side * 3 * u, sy = 10 * u;
       const h = (16 + power * 20 + Math.random() * 5) * u;
       const flipEnd = (2 + Math.floor(Math.random() * 2) + Math.round(power * 2)) * 360 + (bits[i] ? 180 : 0);
       const T = (x, y, z, f, s) => `translate(${x}px,${y}px) rotateZ(${z}deg) rotateX(${f}deg) scale(${s})`;

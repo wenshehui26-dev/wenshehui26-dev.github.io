@@ -503,3 +503,29 @@ html,body,.temple-page{background:#0d0805}
 @media (min-aspect-ratio:1/1){
   .tp-queen{left:0 !important;transform:none !important;width:100% !important;height:100dvh !important}
 }
+
+/* 修复 2026-12-21r：手机庙内脸被牌匾/问题条挡、盘面筊杯被底栏裁
+   （森林 17:14 截图）。真凶：女王图 cover 铺满，脸落在顶部三层
+   控件下面；盘面 top:79vh 用 vh 定位，移动浏览器底栏把底部裁掉。
+   修（≤640px）：世界改 100dvh；女王图缩小到 86dvh 高、96px 起，脸落在控件下方完整露出，空隙由模糊同图填充；
+   状态/问题条紧凑排在顶栏下；牌匾缩小移裙摆上方不挡脸；
+   盘面改 bottom 定位完整入屏，提示条在其下方。 */
+@media (max-width:640px){
+  .temple-page{min-height:100dvh}
+  .temple-world{height:100dvh;
+    background-size:100% 100%,auto 86dvh !important;
+    background-position:0 0,center 96px !important;
+    background-repeat:no-repeat !important;background-color:#0d0805}
+  .temple-world::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:url('/assets/cards/dark-queen.jpg?v=4') center 18%/cover no-repeat;
+    filter:blur(42px) brightness(.32) saturate(1.15);transform:scale(1.15)}
+  .tp-status{top:64px;padding:7px 14px;font-size:12px}
+  .tp-question{top:104px;padding:6px 14px;font-size:12px;max-width:88vw}
+  .tl-plaque{left:calc(50% - 62px);top:auto;bottom:248px;width:124px;height:36px}
+  .tl-plaque span{font-size:19px}
+  .tl-lantern{top:52px}
+  .tp-tag{top:60%}
+  .tl-ring{left:calc(50% - min(43vw,170px));top:auto;bottom:104px;
+    width:min(86vw,340px);height:calc(min(86vw,340px)*.35)}
+  .tp-hint{bottom:max(10px,env(safe-area-inset-bottom))}
+}
