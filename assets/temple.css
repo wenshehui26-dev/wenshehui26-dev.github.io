@@ -427,3 +427,20 @@ html,body,.temple-page{background:#0d0805}
 @media (min-aspect-ratio:1/1){
   .temple-world::before{filter:blur(42px) brightness(.22) saturate(1.15)}
 }
+
+/* 修复 2026-12-21l：799f620 终验边缘外亮度36/内8.2 对比未减弱——
+   brightness .22 压得不够。模糊层 .22→.07 并叠加 rgba(13,8,5,.55)
+   暗层，背景亮度压到与视频边缘一致（约8）；入庙后 temple-world
+   模糊层同步。 */
+.tp-intro::before{filter:blur(42px) brightness(.07) saturate(1.15)}
+.tp-intro::after{background:
+  linear-gradient(rgba(13,8,5,.55),rgba(13,8,5,.55)),
+  linear-gradient(180deg,#0d080555 0,transparent 30%,transparent 62%,#0d0805aa 100%)}
+@media (min-aspect-ratio:1/1){
+  .temple-world::before{filter:blur(42px) brightness(.07) saturate(1.15)}
+  .temple-world::after{background:
+    linear-gradient(rgba(13,8,5,.55),rgba(13,8,5,.55)),
+    linear-gradient(90deg,#0d0805f2 0,#0d08058c 39%,transparent 47%,transparent 53%,#0d08058c 61%,#0d0805f2 100%),
+    radial-gradient(ellipse at 50% 42%,transparent 46%,#000000b8 100%),
+    linear-gradient(180deg,#00000066,transparent 26%,transparent 72%,#00000099)}
+}
