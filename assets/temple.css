@@ -388,3 +388,15 @@ body.temple-page, .temple-world { -webkit-user-select: none; user-select: none; 
     radial-gradient(ellipse at 50% 42%,transparent 46%,#000000b8 100%),
     linear-gradient(180deg,#00000066,transparent 26%,transparent 72%,#00000099)}
 }
+
+/* 修复 2026-12-21h：c3d5018 终验硬框未消失——双层 mask+composite
+   （-webkit-mask-composite:source-in / mask-composite:intersect）
+   在 Chrome 未生效。改单层 radial-gradient 椭圆羽化，避开
+   composite 兼容问题；-webkit 与标准双写；视频背景改透明，
+   避免 letterbox 实色块形成硬框。冠尖在椭圆羽化带内渐隐，
+   不再硬裁。 */
+.tp-queen{background:transparent!important;
+  -webkit-mask-image:radial-gradient(ellipse 62% 80% at 50% 47%,#000 32%,rgba(0,0,0,.3) 55%,transparent 78%);
+  mask-image:radial-gradient(ellipse 62% 80% at 50% 47%,#000 32%,rgba(0,0,0,.3) 55%,transparent 78%);
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-size:100% 100%;mask-size:100% 100%}
