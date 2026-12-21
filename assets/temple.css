@@ -470,3 +470,13 @@ html,body,.temple-page{background:#0d0805}
 .moon{width:calc(var(--u)*30);height:calc(var(--u)*22);margin:calc(var(--u)*-11) 0 0 calc(var(--u)*-15)}
 .moon .front{background-image:url('/assets/cards/jiaobei-flat.png?v=20261221s')}
 .moon .back{background-image:url('/assets/cards/jiaobei-convex.png?v=20261221s')}
+
+/* 修复 2026-12-21p：掷筊首屏模糊+大字挡脸（森林补充）——首屏视频换
+   高清 queen-intro-hd.mp4（864×1536，原332×608拉伸必糊）+高清poster，
+   撤羽化mask保清晰；标题组移画面下方（flex-end），脸部上半屏完整露出。 */
+.tp-queen{-webkit-mask-image:none;mask-image:none;object-fit:cover;object-position:center 18%}
+@media (min-aspect-ratio:1/1){.tp-queen{height:min(100dvh,calc(100vw*1536/864));aspect-ratio:864/1536;object-fit:cover}}
+.tp-intro{justify-content:flex-end;padding-bottom:max(28px,6vh)}
+.tp-kicker{margin-bottom:6px}
+.tp-title{font-size:clamp(40px,10vw,64px) !important;margin-top:0}
+.tp-sub{margin-top:8px}
