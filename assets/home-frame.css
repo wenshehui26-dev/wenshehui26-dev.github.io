@@ -94,3 +94,9 @@
   .featured-card{flex:0 0 100%;width:100%}
   .fab-wrap{width:min(100%,1100px)}
 }
+
+/* 复测修复 2026-12-21c：桌面轮播去内边距与间距，严格一屏一张不露相邻卡边 */
+@media (min-width:700px){
+  .featured-track{margin:0;padding:0;gap:0;scroll-padding-left:0}
+  .featured-card{flex:0 0 100%;width:100%}
+}
