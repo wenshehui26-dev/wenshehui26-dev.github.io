@@ -211,7 +211,7 @@
           a.addEventListener('ended', finish);
           a.addEventListener('error', finish); // 文件坏了：无声推进，不卡住对话
           const p = a.play();
-          if (p && p.catch) p.catch(finish);
+          if (p && p.catch) p.catch(() => later(() => { if (my !== sayGen || done) return; const p2 = a.play(); if (p2 && p2.catch) p2.catch(finish); }, 300));
         };
         const start = () => {
           if (my !== sayGen) return;
@@ -228,11 +228,13 @@
           const routed = false; // 真机 analyser 常读到零振幅致嘴不动，改定时切帧保底
           const p = a.play();
           if (p && p.catch) p.catch(() => {
-            // 路由/授权被拒：换直放元素重试一次，仍失败才无声推进
+            // 授权/加载被拒（第一句等 ctx 超出点击栈最常见）：换直放元素重试一次
             a.removeEventListener('ended', onEnded);
             a.removeEventListener('error', onError);
-            if (routed) playDirect(); else finish();
+            playDirect();
           });
+          // 1.5 秒还没真出声（预加载元素卡住）：换直放重试，避免整句无声
+          later(() => { if (!started && my === sayGen && !done) { try { a.pause(); } catch (e) {} playDirect(); } }, 1500);
         };
         // 先等 ctx resume（点击栈里已启动），最多等 350ms，超时直接降级播放
         let started = false;
