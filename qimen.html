@@ -252,7 +252,7 @@ async function openPay(product){
   _payShow('奇门解盘 · 请支付 ¥' + payable, '', '支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续，请勿关闭页面。付完款请手动切回本页面，支付宝不会自动跳回。如跳转到支付宝首页/商家页，请返回收银台保存二维码，用支付宝扫一扫付款。', d.checkout_url ? { href: d.checkout_url, text: '打开支付宝收银台 ¥' + payable } : null);
   const tick = () => {
     const left = Math.max(0, Math.floor((expiresAt - Date.now())/1000));
-    document.getElementById('paySub').textContent = '10 分钟内有效 · 剩余 ' + String(Math.floor(left/60)).padStart(2,'0') + ':' + String(left%60).padStart(2,'0');
+    document.getElementById('paySub').textContent = '订单有效 · 剩余 ' + String(Math.floor(left/60)).padStart(2,'0') + ':' + String(left%60).padStart(2,'0');
   };
   tick(); _payTick = setInterval(tick, 1000);
   _payPoll = setInterval(async () => {
