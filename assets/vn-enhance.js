@@ -156,16 +156,49 @@
 
   /* ---------- 语音 ---------- */
   const preloaded = new Map(); // src -> Audio（预加载当前服务台词）
-  const preloadVoices = list => {
-    (list || []).forEach(src => {
+  /* 预加载限并发 2：一次全 load() 约 9 个 mp3 与首屏图抢带宽，
+     当前句反而排队超时（2026-12-22 真机间歇无声、重测缓存命中就有声）。
+     队列按传入顺序（开场句→问题句），当前句在 say() 里插队优先。 */
+  const preloadQueue = [];
+  let preloadActive = 0;
+  const pumpPreload = () => {
+    while (preloadActive < 2 && preloadQueue.length) {
+      const a = preloadQueue.shift();
+      if (a.dataset.queued !== '1') continue;
+      a.dataset.queued = '';
+      preloadActive += 1;
+      let loadCounted = false;
+      const doneLoad = () => { if (loadCounted) return; loadCounted = true; preloadActive -= 1; pumpPreload(); };
+      a.addEventListener('canplaythrough', doneLoad, { once: true });
+      a.addEventListener('error', doneLoad, { once: true });
+      later(doneLoad, 8000); // 加载事件丢失也不堵队列（doneLoad 可能重复减，钳制）
+      try { a.load(); } catch (e) { /* 忽略 */ }
+    }
+    if (preloadActive < 0) preloadActive = 0;
+  };
+  const preloadVoices = (list, prioritySrc) => {
+    const srcs = [...(list || [])];
+    if (prioritySrc) { // 当前句排到队首，已建元素也插队
+      const i = srcs.indexOf(prioritySrc);
+      if (i > 0) { srcs.splice(i, 1); srcs.unshift(prioritySrc); }
+      const cur = preloaded.get(prioritySrc);
+      if (cur && cur.dataset.queued === '1') {
+        const qi = preloadQueue.indexOf(cur);
+        if (qi > 0) { preloadQueue.splice(qi, 1); preloadQueue.unshift(cur); }
+      }
+    }
+    srcs.forEach(src => {
       if (!src || preloaded.has(src)) return;
       const a = new Audio();
       a.preload = 'auto';
       a.src = src;
-      a.addEventListener('error', () => { a.dataset.broken = '1'; });
-      try { a.load(); } catch (e) { /* 忽略 */ }
+      a.dataset.queued = '1';
+      // 预加载失败不永久标坏：移出缓存，下次需要时重建（瞬时网络错误可自愈）
+      a.addEventListener('error', () => { if (preloaded.get(src) === a) preloaded.delete(src); });
       preloaded.set(src, a);
+      preloadQueue.push(a);
     });
+    pumpPreload();
   };
   let sayGen = 0;
   const speaker = {
@@ -176,7 +209,8 @@
       sayGen += 1;
       lip.restore();
       if (this.audio) { try { this.audio.pause(); } catch (e) { /* 忽略 */ } this.audio = null; }
-      preloaded.forEach(a => { try { a.pause(); } catch (e) { /* 忽略 */ } });
+      /* 不再 pause 全部预加载元素：它们没在播，pause 正在加载的元素在部分
+         安卓浏览器会停住缓冲，下一句 play 时从零等（间歇无声帮凶）。 */
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
     },
     /* onDone：说完/失败/无声回调一次；opts.onStart(audible)：声音真出声(playing/TTS onstart)
@@ -193,53 +227,77 @@
         lip.startTimer(audible ? 160 : 280); // 有声正常频,无声兜底降频
         if (opts && opts.onStart) opts.onStart(audible);
       };
-      const finish = () => { if (!done && my === sayGen) { done = true; fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      const finish = () => { if (!done && my === sayGen) { done = true; if (!started && speaker.audio) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
       /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
          对话会死等在第一句不推进（2026-12-21 录屏停 25 秒）。按字数
          估时长强制 finish，正常播完的句子不受影响。 */
       later(finish, Math.min(15000, Math.max(6000, [...String(text || '')].length * 450 + 4000)));
-      // 预加载后续台词,下一句不等网络
-      preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean));
-      if (!this.on) { fireStart(false); later(finish, 0); return; }
       const src = el.dataset.voice;
+      // 预加载后续台词（当前句插队优先、限并发）,下一句不等网络
+      preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean), src);
+      if (!this.on) { fireStart(false); later(finish, 0); return; }
       if (src) {
-        const playDirect = () => { // 降级：直放新 audio 元素，不经 ctx，不吞声；口型走定时帧
-          if (my !== sayGen) return;
-          const a = new Audio(src);
+        /* 间歇无声修复（2026-12-22 真机：事业第二句/运势第一句无声、重测有声）。
+           旧逻辑三处叠加：①1.5 秒没出声就 pause 已缓冲的预加载元素、换新元素
+           从零加载，新元素无卡顿看门狗；②pause 待决的 play() 触发 AbortError，
+           catch 又重复 spawn 直放元素；③play 被拒（自动播放策略）只重试一次就
+           finish() 整句无声推进。缓存命中时全程快、看不出问题。
+           新逻辑：单 attempt 令牌防重复 spawn；元素有数据/在加载就不弃用；
+           卡住才换新元素且新元素同样有看门狗；被拒等下一次点按在手势栈内补播；
+           error 换新元素重试，不直接无声推进。最多 3 次尝试，仍失败才 finish。 */
+        let attempt = 0;
+        const tryPlay = a => {
+          if (my !== sayGen || done || started) return;
+          const myAttempt = attempt;
           this.audio = a;
-          a.addEventListener('playing', () => fireStart(true)); // 真出声才动嘴
-          a.addEventListener('ended', finish);
-          a.addEventListener('error', finish); // 文件坏了：无声推进，不卡住对话
-          const p = a.play();
-          if (p && p.catch) p.catch(() => later(() => { if (my !== sayGen || done) return; const p2 = a.play(); if (p2 && p2.catch) p2.catch(finish); }, 300));
-        };
-        const start = () => {
-          if (my !== sayGen) return;
-          let a = preloaded.get(src);
-          // 已路由进 ctx 的元素在 ctx suspended 时播放会被吞 → 换直放元素
-          if (!a || a.dataset.broken || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) { playDirect(); return; }
-          try { a.currentTime = 0; } catch (e) { /* 忽略 */ }
-          this.audio = a;
-          const onEnded = () => { a.removeEventListener('ended', onEnded); finish(); };
-          const onError = () => { a.removeEventListener('error', onError); finish(); };
-          a.addEventListener('playing', () => fireStart(true)); // 真出声才动嘴
-          a.addEventListener('ended', onEnded);
-          a.addEventListener('error', onError);
-          const routed = false; // 真机 analyser 常读到零振幅致嘴不动，改定时切帧保底
-          const p = a.play();
-          if (p && p.catch) p.catch(() => {
-            // 授权/加载被拒（第一句等 ctx 超出点击栈最常见）：换直放元素重试一次
+          const onPlaying = () => { if (myAttempt === attempt) fireStart(true); }; // 真出声才动嘴
+          const onEnded = () => { cleanup(); if (myAttempt === attempt) finish(); };
+          const onError = () => { cleanup(); if (myAttempt === attempt) retry('error'); };
+          const cleanup = () => {
+            a.removeEventListener('playing', onPlaying);
             a.removeEventListener('ended', onEnded);
             a.removeEventListener('error', onError);
-            playDirect();
+          };
+          a.addEventListener('playing', onPlaying);
+          a.addEventListener('ended', onEnded);
+          a.addEventListener('error', onError);
+          // 未加载完不设 currentTime：对 readyState 0 的元素 seek 会触发重载
+          if (a.readyState > 0 && a.currentTime > 0) { try { a.currentTime = 0; } catch (e) { /* 忽略 */ } }
+          if (a.readyState < 2 && a.networkState === 0) { try { a.load(); } catch (e) { /* 忽略 */ } }
+          const p = a.play();
+          if (p && p.catch) p.catch(err => {
+            if (my !== sayGen || done || started || myAttempt !== attempt) return; // 自己 pause 的 AbortError 不重复 spawn
+            if (err && err.name === 'NotAllowedError') {
+              // 自动播放被拒：等用户下一次点按，在手势栈内补播同一句（仍在本句时）
+              const onGesture = () => {
+                document.removeEventListener('pointerdown', onGesture, true);
+                if (my === sayGen && !done && !started && myAttempt === attempt) tryPlay(a);
+              };
+              document.addEventListener('pointerdown', onGesture, true);
+              later(() => document.removeEventListener('pointerdown', onGesture, true), 20000);
+              return;
+            }
+            retry('rejected');
           });
-          // 1.5 秒还没真出声（预加载元素卡住）：换直放重试，避免整句无声
-          later(() => { if (!started && my === sayGen && !done) { try { a.pause(); } catch (e) {} playDirect(); } }, 1500);
+          /* 卡顿看门狗：2.5 秒还没出声且元素没数据（readyState<2）才换新元素；
+             已有数据只是没播起来就再 play() 一次，不弃用已缓冲元素。 */
+          later(() => {
+            if (my !== sayGen || done || started || myAttempt !== attempt) return;
+            if (a.readyState >= 2) { const p2 = a.play(); if (p2 && p2.catch) p2.catch(() => {}); }
+            else retry('stall');
+          }, 2500);
         };
-        // 先等 ctx resume（点击栈里已启动），最多等 350ms，超时直接降级播放
-        let goStarted = false;
-        const go = () => { if (!goStarted) { goStarted = true; start(); } };
-        go(); // 立即播放不等 ctx,保住点击手势授权,第一句不被拒
+        const retry = why => {
+          if (my !== sayGen || done || started) return;
+          attempt += 1;
+          if (attempt > 2) { finish(); return; } // 共 3 次尝试仍失败：无声推进不卡对话
+          if (preloaded.get(src)) preloaded.delete(src); // 坏/卡的缓存元素弃用重建
+          later(() => { if (my === sayGen && !done && !started) tryPlay(new Audio(src)); }, why === 'stall' ? 0 : 400);
+        };
+        let a = preloaded.get(src);
+        // 已路由进 ctx 的元素在 ctx suspended 时播放会被吞 → 换直放元素
+        if (!a || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) a = new Audio(src);
+        tryPlay(a); // 立即播放不等 ctx,保住点击手势授权,第一句不被拒
         return;
       }
       if (el.hasAttribute('data-no-voice')) { fireStart(false); later(finish, 0); return; } // 显式无声：不朗读,嘴降频跟打字
