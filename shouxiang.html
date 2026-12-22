@@ -192,6 +192,7 @@ async function readPalm() {
     const rd = parseReading(raw);
     document.getElementById('loading').style.display = 'none';
     try { if (cacheKey && rd.verdict && rd.life) localStorage.setItem(cacheKey, JSON.stringify(rd)); } catch (_) {}
+    if (/未识别|没看到掌纹|没有.*掌纹/.test((rd.verdict||'')+(rd.life||''))) await refund(grant); // 无掌纹不消耗次数，与页面文案一致
     renderReading(rd);
   } catch (e) {
     document.getElementById('loading').style.display = 'none';
