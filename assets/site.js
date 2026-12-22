@@ -309,7 +309,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
   };
   track.addEventListener('pointerdown', pause);
   track.addEventListener('wheel', pause, { passive: true });
-  if (true) return; // 2026-12-21 森林:画面晃——轮播取消自动滚动,手动滑
+  // 2026-12-22 森林:三张大图要轮动,恢复自动滚动
   setInterval(() => {
     if (paused || document.hidden) return;
     const card = track.querySelector('.featured-card');
@@ -317,7 +317,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
     const step = card.getBoundingClientRect().width + 4;
     const atEnd = track.scrollLeft + track.clientWidth >= track.scrollWidth - 4;
     track.scrollTo({ left: atEnd ? 0 : track.scrollLeft + step, behavior: 'smooth' });
-  }, 6250);
+  }, 4000);
 })();
 
 

@@ -178,7 +178,7 @@ async function readPalm() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'anthropic-version': '2023-06-01', 'x-grant': grant || '' },
       body: JSON.stringify({
-        max_tokens: 1500, temperature: 0, system: SYSTEM,
+        max_tokens: 900, temperature: 0, system: SYSTEM,
         messages: [{ role: 'user', content: [
           { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: imgB64 } },
           { type: 'text', text: PROMPT(hand) }

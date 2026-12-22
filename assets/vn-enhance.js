@@ -239,8 +239,7 @@
         // 先等 ctx resume（点击栈里已启动），最多等 350ms，超时直接降级播放
         let goStarted = false;
         const go = () => { if (!goStarted) { goStarted = true; start(); } };
-        if (lip.ctxReady) lip.ctxReady.then(go);
-        later(go, 350);
+        go(); // 立即播放不等 ctx,保住点击手势授权,第一句不被拒
         return;
       }
       if (el.hasAttribute('data-no-voice')) { fireStart(false); later(finish, 0); return; } // 显式无声：不朗读,嘴降频跟打字
