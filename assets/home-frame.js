@@ -27,7 +27,7 @@
 
   const nav = $('.topic-nav');
   if (nav) {
-    nav.innerHTML = CATS.map(c => `<a href="#c-${c.k}" data-cat="${c.k}"${c.k === 'home' ? ' class="active"' : ''}>${c.t}</a>`).join('');
+    nav.innerHTML = CATS.map(c => c.k === 'match' ? '<a href="./qimen.html">奇门</a>' : `<a href="#c-${c.k}" data-cat="${c.k}"${c.k === 'home' ? ' class="active"' : ''}>${c.t}</a>`).join('');
   }
   const head = document.createElement('div');
   head.className = 'cat-head'; head.hidden = true;
