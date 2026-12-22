@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>掌纹观察 · AI掌纹解读 - 易知阁</title>
-<meta name="description" content="掌纹观察：拍照上传手掌，AI 解读生命线、智慧线、感情线，每位用户免费 1 次，仅供娱乐参考。">
+<meta name="description" content="掌纹观察：拍照上传手掌，AI 解读生命线、智慧线、感情线，每位用户免费 1 次 · 之后 ¥9.9/次，仅供娱乐参考。">
 <link rel="canonical" href="https://yizhige.top/shouxiang.html">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -38,11 +38,6 @@ html,body{background:var(--ink);color:var(--text);font-family:-apple-system,'Pin
 </head>
 <body>
 <div class="wrap">
-  <div class="tabs">
-    <a href="./">命局</a>
-    <a href="shouxiang.html" class="on">掌纹</a>
-    <a href="qimen.html">奇门</a>
-  </div>
 
   <div class="hero">
     <h1>掌 纹</h1>
@@ -63,7 +58,7 @@ html,body{background:var(--ink);color:var(--text);font-family:-apple-system,'Pin
 
   <div class="err" id="err"></div>
   <button class="btn" id="go" onclick="readPalm()">✦ &nbsp;开始解读</button>
-  <div class="foot" style="padding-top:0">每位用户免费 1 次</div>
+  <div class="foot" style="padding-top:0">每位用户免费 1 次 · 之后 ¥9.9/次</div>
 
   <div id="loading">正在细看掌纹…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 15–30 秒，请勿关闭页面</span></div>
 
@@ -170,7 +165,7 @@ async function readPalm() {
   let grant = null;
   try {
     const r = await fetch(API + '/use-shouxiang', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ userId: getUserId() }) });
-    if (r.status === 403) { btn.disabled = false; showErr('你的 1 次免费解读已用完'); return; }
+    if (r.status === 403) { btn.disabled = false; openPay(); return; }
     if (r.status === 429) { btn.disabled = false; showErr('今天的免费名额已用完，请明天再来'); return; }
     if (!r.ok) throw new Error('http ' + r.status);
     grant = (await r.json()).grant;
@@ -203,6 +198,43 @@ async function readPalm() {
     showErr('解读失败，本次次数已退还，请稍后重试（' + e.message + '）');
   }
   btn.disabled = false;
+}
+</script>
+<div class="pay-overlay" id="payOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99;align-items:center;justify-content:center">
+  <div style="background:#14101f;border:1px solid rgba(196,146,42,.45);border-radius:16px;padding:1.6rem 1.4rem;max-width:88vw;width:340px;text-align:center;position:relative">
+    <span onclick="closePay()" style="position:absolute;top:.6rem;right:.9rem;color:#999;cursor:pointer;font-size:1.1rem">✕</span>
+    <div id="payTitle" style="color:#e8c87a;font-size:1.15rem;margin-bottom:.4rem"></div>
+    <div id="paySub" style="color:#999;font-size:.8rem;margin-bottom:.6rem"></div>
+    <a id="payBtn" target="_blank" rel="noopener" style="display:none;margin:.6rem auto;padding:.9rem 1.4rem;background:linear-gradient(135deg,#3a2c10,#1c1608);border:1px solid rgba(196,146,42,.5);border-radius:12px;color:#e8c87a;text-decoration:none;font-size:1rem"></a>
+    <div id="payTip" style="color:#aaa;font-size:.8rem;line-height:1.7;margin-top:.6rem"></div>
+  </div>
+</div>
+<script>
+let _payPoll=null,_payTick=null,_payToken=0;
+function _payStop(){clearInterval(_payPoll);clearInterval(_payTick);_payPoll=_payTick=null;}
+function closePay(){_payToken++;_payStop();document.getElementById('payOverlay').style.display='none';}
+function _payShow(t,sub,tip,btn){document.getElementById('payTitle').textContent=t;document.getElementById('paySub').textContent=sub||'';document.getElementById('payTip').textContent=tip||'';const b=document.getElementById('payBtn');if(btn){b.href=btn.href;b.textContent=btn.text;b.style.display='inline-block';}else b.style.display='none';}
+async function openPay(){
+  _payStop();const token=++_payToken;
+  document.getElementById('payOverlay').style.display='flex';
+  _payShow('正在生成订单…','','',null);
+  let r,d;
+  try{r=await fetch(API+'/create-order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({userId:getUserId(),product:'shouxiang'})});d=await r.json().catch(()=>({}));}
+  catch(e){if(token===_payToken)_payShow('网络错误','','请关闭后重试',null);return;}
+  if(token!==_payToken)return;
+  if(!r.ok){_payShow('下单失败','',String(d.error||r.status),null);return;}
+  const orderId=d.orderId,expiresAt=d.expires_at;
+  const payable=((d.payable_cents||d.amount_cents)/100).toFixed(2);
+  _payShow('掌纹解读 · 请支付 ¥'+payable,'','免费 1 次已用完。支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续解读，请勿关闭页面。如跳转到支付宝首页/商家页，请返回收银台保存二维码，用支付宝扫一扫付款。',d.checkout_url?{href:d.checkout_url,text:'打开支付宝收银台 ¥'+payable}:null);
+  const tick=()=>{const left=Math.max(0,Math.floor((expiresAt-Date.now())/1000));document.getElementById('paySub').textContent='订单有效 · 剩余 '+String(Math.floor(left/60)).padStart(2,'0')+':'+String(left%60).padStart(2,'0');};
+  tick();_payTick=setInterval(tick,1000);
+  _payPoll=setInterval(async()=>{
+    try{const sr=await fetch(API+'/order-status?id='+encodeURIComponent(orderId));const sd=await sr.json();
+      if(token!==_payToken)return;
+      if(sd.status==='paid'){closePay();readPalm();}
+      else if(sd.status==='expired'){_payStop();_payShow('订单已过期','','正在重新下单…',null);setTimeout(()=>{if(token===_payToken)openPay();},1500);}
+    }catch(_){}
+  },3000);
 }
 </script>
 </body>

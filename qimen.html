@@ -58,11 +58,6 @@ textarea.input{resize:none;height:84px;line-height:1.6}
 </head>
 <body>
 <div class="wrap">
-  <div class="tabs">
-    <a href="./">命局</a>
-    <a href="shouxiang.html">掌纹</a>
-    <a href="qimen.html" class="on">奇门</a>
-  </div>
   <div class="hero">
     <h1>奇 门</h1>
     <p>AI · 奇门遁甲解盘</p>
@@ -125,7 +120,7 @@ textarea.input{resize:none;height:84px;line-height:1.6}
     <span class="pay-close" onclick="closePay()">✕</span>
     <div class="pay-title" id="payTitle"></div>
     <div class="pay-sub" id="paySub"></div>
-    <img class="pay-qr" id="payQr" alt="" style="width:240px;height:240px;display:none">
+    <a id="payBtn" target="_blank" rel="noopener" style="display:none;margin:.8rem auto;padding:.9rem 1.4rem;background:linear-gradient(135deg,#3a2c10,#1c1608);border:1px solid rgba(196,146,42,.5);border-radius:12px;color:#e8c87a;text-decoration:none;font-size:1rem"></a>
     <div class="pay-tip" id="payTip"></div>
   </div>
 </div>
@@ -227,16 +222,16 @@ async function submitQimen() {
 }
 
 // ── 付款弹窗 ──
-const PAY_QR = { qimen: 'qr_1990.png' };
+
 let _payPoll = null, _payTick = null, _payToken = 0;
 function _payStop(){ clearInterval(_payPoll); clearInterval(_payTick); _payPoll = _payTick = null; }
 function closePay(){ _payToken++; _payStop(); document.getElementById('payOverlay').classList.remove('show'); }
-function _payShow(title, sub, tip, qr){
+function _payShow(title, sub, tip, btn){
   document.getElementById('payTitle').textContent = title;
   document.getElementById('paySub').textContent = sub || '';
   document.getElementById('payTip').textContent = tip || '';
-  const img = document.getElementById('payQr');
-  if (qr) { img.src = QR_BASE + qr; img.style.display = 'block'; } else { img.style.display = 'none'; }
+  const b = document.getElementById('payBtn');
+  if (btn) { b.href = btn.href; b.textContent = btn.text; b.style.display = 'inline-block'; } else { b.style.display = 'none'; }
 }
 async function openPay(product){
   _payStop();
@@ -253,7 +248,8 @@ async function openPay(product){
   if (!r.ok) { _payShow('下单失败', '', String(d.error || r.status), null); return; }
 
   const orderId = d.orderId, expiresAt = d.expires_at;
-  _payShow('请支付 ¥' + (d.amount_cents/100).toFixed(2), '', '请按此金额准确支付，到账后自动继续，请勿关闭页面', PAY_QR[product]);
+  const payable = ((d.payable_cents || d.amount_cents)/100).toFixed(2);
+  _payShow('奇门解盘 · 请支付 ¥' + payable, '', '支付宝付款，金额含几分钱订单识别费，请按显示金额准确支付，到账后自动继续，请勿关闭页面。如跳转到支付宝首页/商家页，请返回收银台保存二维码，用支付宝扫一扫付款。', d.checkout_url ? { href: d.checkout_url, text: '打开支付宝收银台 ¥' + payable } : null);
   const tick = () => {
     const left = Math.max(0, Math.floor((expiresAt - Date.now())/1000));
     document.getElementById('paySub').textContent = '10 分钟内有效 · 剩余 ' + String(Math.floor(left/60)).padStart(2,'0') + ':' + String(left%60).padStart(2,'0');
