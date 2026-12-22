@@ -205,8 +205,11 @@
     on: store.get('localStorage', 'vn-voice') !== 'off',
     audio: null,
     currentEl: null,
+    pending: false, // 自动播放被拒等点按补播中：点箭头先补播不推进
+    primedEl: null, // 点击手势内预热过的元素，第一句复用保授权
     stop() {
       sayGen += 1;
+      this.pending = false;
       lip.restore();
       if (this.audio) { try { this.audio.pause(); } catch (e) { /* 忽略 */ } this.audio = null; }
       /* 不再 pause 全部预加载元素：它们没在播，pause 正在加载的元素在部分
@@ -250,7 +253,7 @@
           if (my !== sayGen || done || started) return;
           const myAttempt = attempt;
           this.audio = a;
-          const onPlaying = () => { if (myAttempt === attempt) fireStart(true); }; // 真出声才动嘴
+          const onPlaying = () => { if (myAttempt === attempt) { speaker.pending = false; fireStart(true); } }; // 真出声才动嘴
           const onEnded = () => { cleanup(); if (myAttempt === attempt) finish(); };
           const onError = () => { cleanup(); if (myAttempt === attempt) retry('error'); };
           const cleanup = () => {
@@ -269,6 +272,7 @@
             if (my !== sayGen || done || started || myAttempt !== attempt) return; // 自己 pause 的 AbortError 不重复 spawn
             if (err && err.name === 'NotAllowedError') {
               // 自动播放被拒：等用户下一次点按，在手势栈内补播同一句（仍在本句时）
+              speaker.pending = true;
               const onGesture = () => {
                 document.removeEventListener('pointerdown', onGesture, true);
                 if (my === sayGen && !done && !started && myAttempt === attempt) tryPlay(a);
@@ -295,8 +299,11 @@
           later(() => { if (my === sayGen && !done && !started) tryPlay(new Audio(src)); }, why === 'stall' ? 0 : 400);
         };
         let a = preloaded.get(src);
-        // 已路由进 ctx 的元素在 ctx suspended 时播放会被吞 → 换直放元素
-        if (!a || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) a = new Audio(src);
+        // 第一句复用点击手势内预热的元素（2026-12-22 录屏波形：各板块第一句无声、
+        // 第二句有声。开场 say 经 MutationObserver 触发不在手势栈内被自动播放策略拒，
+        // 点箭头补播又被推进杀掉）。预热元素已获播放授权，换 src 后仍可播。
+        if (speaker.primedEl) { a = speaker.primedEl; speaker.primedEl = null; a.muted = false; if (a.src !== new URL(src, location.href).href) a.src = src; }
+        else if (!a || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) a = new Audio(src);
         tryPlay(a); // 立即播放不等 ctx,保住点击手势授权,第一句不被拒
         return;
       }
@@ -318,6 +325,16 @@
       window.speechSynthesis.speak(u);
     }
   };
+  document.addEventListener('pointerdown', e => {
+    if (!e.target.closest('[data-open-birth]')) return;
+    lip.unlock();
+    if (!speaker.primedEl) {
+      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+      a.muted = true;
+      const p = a.play(); if (p && p.catch) p.catch(() => {});
+      speaker.primedEl = a;
+    }
+  }, true);
   const sndBtn = document.createElement('button');
   sndBtn.type = 'button';
   sndBtn.className = 'vn-sound';
@@ -644,6 +661,7 @@
   });
   // 点台词/箭头语义一致：正在打字 → 补全；已完整 → 下一句
   const introTap = () => {
+    if (speaker.pending) return; // 这一下点按先补播当前句，不推进杀掉声音
     const line = introLines.find(l => !l.hidden);
     if (!line || intro.hidden) return;
     if (typingEl === line) { finishTyping(line); return; }
