@@ -540,7 +540,7 @@
     return {
       mode: 'solo', key: k,
       introSeq: firstSvc ? [1, 3] : null,       // 每服务首次进入播专属开场 1/3/4
-      video: firstSvc && !seen.has('video'),        // 开场视频只首访一次
+      video: false, // 2026-12-22 森林:八字页闪——开场视频盖舞台黑闪,停用,静态女王图
       matchIntro: false
     };
   };
