@@ -237,8 +237,8 @@
           later(() => { if (!started && my === sayGen && !done) { try { a.pause(); } catch (e) {} playDirect(); } }, 1500);
         };
         // 先等 ctx resume（点击栈里已启动），最多等 350ms，超时直接降级播放
-        let started = false;
-        const go = () => { if (!started) { started = true; start(); } };
+        let goStarted = false;
+        const go = () => { if (!goStarted) { goStarted = true; start(); } };
         if (lip.ctxReady) lip.ctxReady.then(go);
         later(go, 350);
         return;
