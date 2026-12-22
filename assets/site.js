@@ -1,19 +1,19 @@
 const cardData = {
   popular: [
-    { tag: '命盘入门', title: '八字命盘解读', image: 'bazi-guide.jpg', text: '用五行视角整理你的天赋与节奏。', icon: '八字', tone: 'amber' },
-    { tag: '职涯方向', title: '事业方向分析', image: 'career.jpg', text: '找到适合发挥的方向与步调。', icon: '山', tone: 'blue' },
-    { tag: '年度指引', title: '今年运势指引', image: 'year.jpg', text: '整理今年的机会、提醒与选择。', icon: '年', tone: 'rose' },
-    { tag: '一事一问 · ¥19.9', title: '奇门解盘', image: 'dark-queen.jpg', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' }
+    { tag: '命盘入门', title: '八字命盘解读', image: 'bazi-guide.webp', text: '用五行视角整理你的天赋与节奏。', icon: '八字', tone: 'amber' },
+    { tag: '职涯方向', title: '事业方向分析', image: 'career.webp', text: '找到适合发挥的方向与步调。', icon: '山', tone: 'blue' },
+    { tag: '年度指引', title: '今年运势指引', image: 'year.webp', text: '整理今年的机会、提醒与选择。', icon: '年', tone: 'rose' },
+    { tag: '一事一问 · ¥19.9', title: '奇门解盘', image: 'dark-queen.webp', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' }
   ],
   love: [
-    { tag: '关系探索', title: '感情命盘', image: 'heart.jpg', text: '看见你在关系中的需要与魅力。', icon: '心', tone: 'rose' },
-    { tag: '桃花节奏', title: '缘分时机', image: 'timing.jpg', text: '理解人际缘分与情感流动。', icon: '缘', tone: 'violet' },
-    { tag: '两人合盘', title: '关系合盘', image: 'match.jpg', text: '从彼此的五行看相处方式。', icon: '双', tone: 'blue' }
+    { tag: '关系探索', title: '感情命盘', image: 'heart.webp', text: '看见你在关系中的需要与魅力。', icon: '心', tone: 'rose' },
+    { tag: '桃花节奏', title: '缘分时机', image: 'timing.webp', text: '理解人际缘分与情感流动。', icon: '缘', tone: 'violet' },
+    { tag: '两人合盘', title: '关系合盘', image: 'match.webp', text: '从彼此的五行看相处方式。', icon: '双', tone: 'blue' }
   ],
   life: [
-    { tag: '财运方向', title: '财富节奏', image: 'wealth.jpg', text: '认识你的资源与累积方式。', icon: '金', tone: 'amber' },
-    { tag: '人生方向', title: '职涯命盘', image: 'path.jpg', text: '从性格优势出发，整理下一步。', icon: '路', tone: 'blue' },
-    { tag: '五行平衡', title: '平衡与成长', image: 'balance.jpg', text: '让内在力量找到合适的位置。', icon: '木', tone: 'sage' }
+    { tag: '财运方向', title: '财富节奏', image: 'wealth.webp', text: '认识你的资源与累积方式。', icon: '金', tone: 'amber' },
+    { tag: '人生方向', title: '职涯命盘', image: 'path.webp', text: '从性格优势出发，整理下一步。', icon: '路', tone: 'blue' },
+    { tag: '五行平衡', title: '平衡与成长', image: 'balance.webp', text: '让内在力量找到合适的位置。', icon: '木', tone: 'sage' }
   ]
 };
 
