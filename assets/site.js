@@ -473,3 +473,27 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
 
   showStep(0);
 })();
+
+/* 箭头=横滑看更多（2026-12-22 森林：向右箭头不该直接进对话）：
+   板块标题箭头与服务卡右上角箭头点击横滑到下一张，点卡片本体才进服务。 */
+document.addEventListener('click', event => {
+  const scrollTrack = track => {
+    if (!track) return;
+    const card = track.querySelector('.service-card, .review-card, .featured-card');
+    const step = card ? card.getBoundingClientRect().width + 12 : 280;
+    const max = track.scrollWidth - track.clientWidth;
+    track.scrollBy({ left: track.scrollLeft >= max - 8 ? -max : step, behavior: 'smooth' });
+  };
+  const arrowBtn = event.target.closest('[data-scroll-next]');
+  if (arrowBtn) {
+    const section = arrowBtn.closest('section');
+    scrollTrack(section && section.querySelector('.card-track, .review-list, .featured-track'));
+    return;
+  }
+  const cardArrow = event.target.closest('.service-arrow');
+  if (cardArrow) {
+    event.preventDefault();
+    event.stopPropagation();
+    scrollTrack(cardArrow.closest('.card-track'));
+  }
+}, true);
