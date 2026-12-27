@@ -5,7 +5,16 @@ var tx=0,ty=0,cx=0,cy=0,sc=0;
 var reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function clamp(v){return Math.max(-1,Math.min(1,v))}
 card.addEventListener('pointermove',function(e){var r=card.getBoundingClientRect();tx=clamp((e.clientX-r.left)/r.width*2-1);ty=clamp((e.clientY-r.top)/r.height*2-1)});
-window.addEventListener('deviceorientation',function(e){if(e.gamma==null)return;tx=clamp(e.gamma/28);ty=clamp((e.beta-42)/32)},{passive:true});
+function onOrient(e){if(e.gamma==null)return;tx=clamp(e.gamma/28);ty=clamp((e.beta-42)/32)}
+if(typeof DeviceOrientationEvent!=='undefined'&&typeof DeviceOrientationEvent.requestPermission==='function'){
+  var asked=false;
+  var ask=function(){if(asked)return;asked=true;
+    DeviceOrientationEvent.requestPermission().then(function(r){if(r==='granted')window.addEventListener('deviceorientation',onOrient,{passive:true})}).catch(function(){})};
+  window.addEventListener('pointerdown',ask,{once:true,passive:true});
+  window.addEventListener('touchend',ask,{once:true,passive:true});
+}else{
+  window.addEventListener('deviceorientation',onOrient,{passive:true});
+}
 window.addEventListener('scroll',function(){sc=clamp(window.scrollY/600)},{passive:true});
 var W,H,parts=[];
 function resize(){W=cv.width=card.clientWidth*devicePixelRatio;H=cv.height=card.clientHeight*devicePixelRatio;parts=[];for(var i=0;i<46;i++)parts.push({x:Math.random()*W,y:Math.random()*H,r:(Math.random()*1.8+.6)*devicePixelRatio,s:Math.random()*.25+.06,a:Math.random()*.55+.2,ph:Math.random()*6.28})}
