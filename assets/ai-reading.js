@@ -155,7 +155,7 @@
     + '<ul><li>流年详批 · 今年的阶段节奏</li><li>贵人方位 · 你的专属助运方向</li><li>人生转折阶段 · 特征与信号</li><li>感情细节 · 相处模式与对象特征</li><li>财富模式 · 适合你的积累方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
     + '<button type="button" class="ai-unlock" data-deep>' + DEEP_LABEL + '</button>'
-    + '<small>一次性付费，生成后按命盘保存在本机浏览器，同一命盘再次查看不重复收费；换设备或清除浏览器数据后无法找回。</small>'
+    + '<small>一次性付费。结果将保存在服务器365天（与匿名编号绑定，可能反映你选择的处境选项），可在结果页随时删除；同一命盘再次查看不重复收费，换设备使用同一匿名编号可取回。</small>'
     + '<div class="ai-deep" data-deep-out hidden></div></div>';
   function showServiceReading(card, r, svc) {
     setCard(card,
@@ -281,14 +281,27 @@
       html += String(v.raw || '').split(/\n+/).filter(Boolean).map(p => '<p class="ai-desc">' + esc(p) + '</p>').join('');
     }
     out.hidden = false;
-    out.innerHTML = '<div class="ai-deep-h">✦ 完整命局深批</div>' + html + '<small class="ai-basis">深批由 AI 生成，已保存在本机浏览器；仅供自我探索参考，不构成专业建议。</small>';
+    out.innerHTML = '<div class="ai-deep-h">✦ 完整命局深批</div>' + html + '<small class="ai-basis">深批由 AI 生成，保存在服务器365天（与匿名编号绑定，可随时删除）；仅供自我探索参考，不构成专业建议。</small><button type="button" class="ai-note" data-deep-del>删除服务器上的这份结果</button>';
   }
-  async function takeDeepGrant() {
-    const r = await fetch(API + '/use-bazi-deep', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId() }) });
+  async function chartKeyHash(key) {
+    const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key));
+    return [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join('');
+  }
+  async function takeDeepGrant(ck) {
+    const r = await fetch(API + '/use-bazi-deep', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), chartKey: ck }) });
     const d = await r.json().catch(() => ({}));
+    if (d.cached && d.result) { try { return { cached: JSON.parse(d.result) }; } catch (_) {} }
     if (r.status === 403 && d.error === 'insufficient_credits') return null;
     if (!r.ok || !d.grant) throw new Error('解锁失败（' + (d.error || r.status) + '）');
     return d.grant;
+  }
+  async function saveDeepServer(ck, v) {
+    for (let i = 0; i < 3; i++) {
+      try {
+        const r = await fetch(API + '/save-deep-result', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), chartKey: ck, result: JSON.stringify(v) }) });
+        if (r.ok) return;
+      } catch (_) {}
+    }
   }
   async function creditsLabel(btn) {
     try {
@@ -331,7 +344,19 @@
     const btn = card.querySelector('[data-deep]'), out = card.querySelector('[data-deep-out]'), lock = card.querySelector('.ai-lock');
     if (!btn || !out) return;
     const key = deepKey(pd, ctx);
-    const unlocked = v => { renderDeep(out, v); lock.classList.add('is-unlocked'); };
+    const unlocked = v => { renderDeep(out, v); lock.classList.add('is-unlocked');
+      const del = out.querySelector('[data-deep-del]');
+      if (del) del.addEventListener('click', async () => {
+        if (!confirm('删除服务器上的这份深批结果？删除后换设备将无法取回，同一命盘再看需重新付费。')) return;
+        try {
+          const ck = await chartKeyHash(key);
+          const r = await fetch(API + '/delete-deep-result', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), chartKey: ck }) });
+          if (!r.ok) throw new Error('http ' + r.status);
+          lsRemove(key);
+          out.innerHTML = '<p class="ai-note">已删除服务器上的这份结果。</p>';
+        } catch (_) { alert('删除失败，请稍后重试。'); }
+      });
+    };
     const cached = loadDeep(key);
     if (cached) { unlocked(cached); return; }
     creditsLabel(btn);
@@ -341,11 +366,14 @@
       let grant = null;
       const restore = () => { deepBusy = false; btn.disabled = false; btn.textContent = DEEP_LABEL; creditsLabel(btn); };
       try {
-        grant = await takeDeepGrant();
+        const ck = await chartKeyHash(key);
+        grant = await takeDeepGrant(ck);
+        if (grant && grant.cached) { saveDeep(key, grant.cached); unlocked(grant.cached); deepBusy = false; return; }
         if (grant === null) {
           const res = await payFlow('bazi_deep');
           if (res === 'closed') return restore();
-          grant = await takeDeepGrant();
+          grant = await takeDeepGrant(ck);
+          if (grant && grant.cached) { saveDeep(key, grant.cached); unlocked(grant.cached); deepBusy = false; return; }
           if (grant === null) { out.hidden = false; out.innerHTML = '<p class="ai-note">付款已确认，但积分还没到账。请稍等一会儿，再点一次「解锁」。</p>'; return restore(); }
         }
       } catch (e) { out.hidden = false; out.innerHTML = '<p class="ai-note">' + esc(e && e.message ? e.message : '网络不稳，请重试') + '</p>'; return restore(); }
@@ -358,6 +386,7 @@
         const v = await callDeep(grant, pd, ctx);
         clearInterval(timer);
         saveDeep(key, v);                      // 先存再显示：就算页面已被关掉，付过的内容也不会丢
+        saveDeepServer(await chartKeyHash(key), v);   // 回存服务器，换设备同一匿名编号可取回
         if (card.isConnected) unlocked(v);
         deepBusy = false;
       } catch (e) {
