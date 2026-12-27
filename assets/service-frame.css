@@ -82,3 +82,9 @@ body.svc-open { overflow: hidden; }
 /* 2026-12-21 森林:有的板块还是晃——服务页大字浮动停、顶图/大字视差停,画面静止 */
 .svc-glyph{animation:none;translate:none}
 .svc-photo{translate:none;transition:none}
+
+/* 2026-12-27 板块介绍层不透明：去掉淡入透出、两侧遮满、顶图渐变只压底部 */
+.svc-page{opacity:1;animation:none;background:#101828;box-shadow:0 0 0 100vmax #070b14}
+.svc-art::after{background:linear-gradient(180deg,transparent 62%,rgba(16,24,40,.72) 88%,#101828 100%)}
+.svc-body,.svc-foot{background:#101828}
+.svc-glyph{font-size:48px;right:14px;bottom:8px;opacity:.5}

@@ -1056,3 +1056,9 @@ body.sf-open { overflow: hidden; }
 .service-card .service-photo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 16%;}
 .service-card.has-photo::after{display:block;content:"";position:absolute;inset:0;width:auto;height:auto;border:0;border-radius:0;transform:none;background:linear-gradient(180deg,rgba(10,14,26,.05) 35%,rgba(10,14,26,.92));}
 .service-card .service-index,.service-card .service-copy,.service-card .service-arrow{z-index:1;}
+
+/* 2026-12-27 板块介绍层不透明：去掉淡入透出、两侧遮满、顶图渐变只压底部 */
+.svc-page{opacity:1;animation:none;background:#101828;box-shadow:0 0 0 100vmax #070b14}
+.svc-art::after{background:linear-gradient(180deg,transparent 62%,rgba(16,24,40,.72) 88%,#101828 100%)}
+.svc-body,.svc-foot{background:#101828}
+.svc-glyph{font-size:48px;right:14px;bottom:8px;opacity:.5}
