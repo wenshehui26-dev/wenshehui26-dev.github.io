@@ -202,6 +202,12 @@
     pumpPreload();
   };
   let sayGen = 0;
+  const voiceWait = document.createElement('div');
+  voiceWait.textContent = '声音加载中…';
+  voiceWait.style.cssText = 'position:absolute;left:50%;bottom:118px;transform:translateX(-50%);z-index:30;padding:4px 12px;border-radius:999px;background:rgba(10,8,20,.72);color:#f0c775;font-size:12px;pointer-events:none;display:none';
+  overlay.appendChild(voiceWait);
+  const showVoiceWait = () => { voiceWait.style.display = 'block'; };
+  const hideVoiceWait = () => { voiceWait.style.display = 'none'; };
   const speaker = {
     on: store.get('localStorage', 'vn-voice') !== 'off',
     audio: null,
@@ -219,7 +225,11 @@
       sayGen += 1;
       this.pending = false;
       lip.restore();
-      if (this.audio) { try { this.audio.pause(); } catch (e) { /* 忽略 */ } this.audio = null; }
+      hideVoiceWait();
+      // 唯一播放元素无条件 pause：this.audio 可能已被 finish 置空/覆盖，
+      // 只 pause 它会漏掉正在播的元素（关弹窗/跳过后声音停不下来真凶之一）
+      [this.audio, this.el].forEach(a => { if (a) { try { a.pause(); a.muted = false; } catch (e) { /* 忽略 */ } } });
+      this.audio = null;
       /* 不再 pause 全部预加载元素：它们没在播，pause 正在加载的元素在部分
          安卓浏览器会停住缓冲，下一句 play 时从零等（间歇无声帮凶）。 */
       if ('speechSynthesis' in window) window.speechSynthesis.cancel();
@@ -235,23 +245,30 @@
       const fireStart = audible => {
         if (started || my !== sayGen) return;
         started = true;
-        lip.startTimer(audible ? 160 : 280); // 有声正常频,无声兜底降频
+        if (audible) { hideVoiceWait(); lip.startTimer(160); } else lip.restore(); // 嘴只在真出声(playing)时动，无声不空动
         if (opts && opts.onStart) opts.onStart(audible);
       };
-      const finish = () => { if (!done && my === sayGen) { done = true; if (!started && speaker.audio) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      const finish = () => { if (!done && my === sayGen) { done = true; hideVoiceWait(); if (!started && speaker.audio) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
       /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
          对话会死等在第一句不推进（2026-12-21 录屏停 25 秒）。按字数
          估时长强制 finish，正常播完的句子不受影响。 */
       const watchdogMs = Math.min(15000, Math.max(6000, [...String(text || '')].length * 450 + 4000));
+      const sayAt = Date.now();
       const armWatchdog = () => later(() => {
         if (done || my !== sayGen) return;
-        if (!started && this.on && src) { armWatchdog(); return; } // 还没出声不杀句：慢网加载中，杀了就是整句无声推进
+        if (!started && this.on && src) {
+          // 等出声上限 8 秒：无限等会让声音在用户已翻篇后迟到冒出来停不下来；
+          // 超时无声推进并 pause 元素，迟到声音不播
+          if (Date.now() - sayAt < 8000) { armWatchdog(); return; }
+          if (speaker.el) { try { speaker.el.pause(); } catch (e) { /* 忽略 */ } }
+          hideVoiceWait(); finish(); return;
+        }
         finish();
       }, watchdogMs);
       armWatchdog();
       const src = el.dataset.voice;
-      // 预加载后续台词（当前句插队优先、限并发）,下一句不等网络
-      preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean), src);
+      // 不在播放前预加载全部台词：9 个 mp3 与当前句抢带宽是出声慢真凶。
+      // 当前句 playing 后只预加载下两句（见 onPlaying）。
       if (!this.on) { fireStart(false); later(finish, 0); return; }
       if (src) {
         /* 间歇无声修复（2026-12-22 真机：事业第二句/运势第一句无声、重测有声）。
@@ -267,7 +284,10 @@
           if (my !== sayGen || done || started) return;
           const myAttempt = attempt;
           this.audio = a;
-          const onPlaying = () => { if (myAttempt === attempt) { speaker.pending = false; fireStart(true); } }; // 真出声才动嘴
+          const onPlaying = () => { if (myAttempt === attempt) { speaker.pending = false; fireStart(true);
+            const order = [...introLines, ...says].map(e => e.dataset.voice).filter(Boolean);
+            const i = order.indexOf(src); if (i >= 0) preloadVoices(order.slice(i + 1, i + 3));
+          } }; // 真出声才动嘴
           const onEnded = () => { cleanup(); if (myAttempt === attempt) finish(); };
           const onError = () => { cleanup(); if (myAttempt === attempt) retry('error'); };
           const cleanup = () => {
@@ -344,6 +364,7 @@
     }
   };
   document.addEventListener('pointerdown', e => {
+    if (e.target.closest('[data-close-birth],[data-skip-intro]')) { speaker.stop(); stopTyping(); return; } // 关/跳过立即停声，不等 MutationObserver
     if (e.target.closest('[data-open-birth]')) preloadMouth();
     lip.unlock();
     const a = speaker.ensureEl();
@@ -405,7 +426,7 @@
     typeState = { el, markTyped: () => { typed = true; maybeDone(); } };
     const speak = onStart => speaker.say(el, full, el.dataset.lang, () => {
       spoken = true;
-      if (typingEl === el) lip.startTimer(280); // 声音先结束,剩余打字期嘴降频
+      if (typingEl === el) lip.restore(); // 声音结束嘴就停，剩余打字期不空动
       maybeDone();
     }, { onStart });
     /* 推进兜底：配音回调丢失也不死等，超时视为说完自动推进 */
@@ -442,7 +463,7 @@
       speak(() => begin());
       // 配音加载慢:最多等 1200ms 就先打字(嘴已由 fireStart 降频兜底或仍静止),
       // 声音随后到时 playing 事件把口型提回正常频,不再嘴先动半天没声音
-      later(() => { if (!begun && my === token) { lip.startTimer(280); begin(); } }, 1200);
+      later(() => { if (!begun && my === token) { if (speaker.on && el.dataset.voice) showVoiceWait(); begin(); } }, 1200); // 先打字、嘴不动，出声后 playing 才动嘴；超时给加载反馈
     }, Math.max(0, delay || 0));
   };
 
@@ -715,7 +736,7 @@
     const p = (plan && Date.now() - planAt < 5000) ? plan : setPlan(planFor(
       (window.ServiceFrame && window.ServiceFrame.appliedKey && window.ServiceFrame.appliedKey()) || document.body.dataset.service || null, 'solo'));
     lip.setPose('welcome');
-    preloadVoices([...introLines, ...says].map(el => el.dataset.voice).filter(Boolean));
+    preloadVoices([introLines[1], introLines[3]].map(el => el && el.dataset.voice).filter(Boolean)); // 只预加载开场前两句，不抢当前句带宽
     if (p.introSeq) {
       markSeen('svc:' + p.key);
       const begin = () => {
@@ -766,7 +787,10 @@
     if (t.dataset.birthMode === 'match') {
       preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261219c'));
     } else {
-      preloadVoices([...introLines, ...says].map(el => el.dataset.voice).filter(Boolean));
+      // 点击栈内把开场第一句装进唯一播放元素提前缓冲，出声不等网络
+      const first = introLines[1] && introLines[1].dataset.voice;
+      if (first) { const a = speaker.ensureEl(); if (a.paused && a.src !== new URL(first, location.href).href) { a.src = first; try { a.load(); } catch (e) { /* 忽略 */ } } }
+      preloadVoices([introLines[3]].map(el => el && el.dataset.voice).filter(Boolean));
     }
   }, true);
 
