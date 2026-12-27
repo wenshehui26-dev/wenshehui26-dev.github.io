@@ -1071,12 +1071,12 @@ body.sf-open { overflow: hidden; }
 
 /* 女王2.5D分层视差 hero首卡 20261228 */
 .featured-card.queen25d{background:#140826}
-.q25-layer{position:absolute;inset:-24px;will-change:transform;pointer-events:none}
+.q25-layer{position:absolute;inset:-60px;will-change:transform;pointer-events:none}
 .q25-layer img{width:100%;height:100%;object-fit:cover;display:block}
 .q25-bg img{object-position:center 18%}
-.q25-queen{inset:auto 0 0 0;height:96%;display:flex;justify-content:center;align-items:flex-end}
-.q25-queen img{height:100%;width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.65))}
-.q25-dust{position:absolute;inset:0;pointer-events:none}
+.q25-queen{inset:-60px;display:flex;justify-content:center;align-items:flex-end}
+.q25-queen img{height:88%;width:auto;max-width:none;object-fit:contain;filter:drop-shadow(0 18px 34px rgba(0,0,0,.65))}
+.q25-dust{position:absolute;inset:-60px;width:calc(100% + 120px);height:calc(100% + 120px);will-change:transform;pointer-events:none}
 .q25-shade{position:absolute;inset:auto 0 0 0;height:42%;background:linear-gradient(transparent,rgba(8,2,18,.92));pointer-events:none}
 .queen25d .card-kicker,.queen25d .feature-copy{z-index:5}
 .queen25d .feature-symbol{display:none}
