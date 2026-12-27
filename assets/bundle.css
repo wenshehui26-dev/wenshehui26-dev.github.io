@@ -1062,3 +1062,9 @@ body.sf-open { overflow: hidden; }
 .svc-art::after{background:linear-gradient(180deg,transparent 62%,rgba(16,24,40,.72) 88%,#101828 100%)}
 .svc-body,.svc-foot{background:#101828}
 .svc-glyph{font-size:48px;right:14px;bottom:8px;opacity:.5}
+
+/* 2026-12-27 第5问宽按钮不压隐私说明：隐私区右侧留足按钮位、输入框同步避让 */
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .privacy-hint{padding-right:154px;min-height:62px}
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .vn-input{padding-right:132px}
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .vn-input input[type="text"]{width:100%}
+@supports not selector(:has(*)){.vn-overlay .privacy-hint{padding-right:154px;min-height:62px}.vn-overlay .vn-input input[type="text"]{width:calc(100% - 132px)}}

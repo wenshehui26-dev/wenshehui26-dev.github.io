@@ -174,3 +174,9 @@
 
 /* 口型帧叠放（2026-12-21）：切 opacity 不切 src，避免解码延迟致嘴不动 */
 .vn-mouth-frame { pointer-events: none; }
+
+/* 2026-12-27 第5问宽按钮不压隐私说明：隐私区右侧留足按钮位、输入框同步避让 */
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .privacy-hint{padding-right:154px;min-height:62px}
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .vn-input{padding-right:132px}
+.vn-overlay .vn-textbox:has(.dialog-step:not([hidden]) .vn-next-text) .vn-input input[type="text"]{width:100%}
+@supports not selector(:has(*)){.vn-overlay .privacy-hint{padding-right:154px;min-height:62px}.vn-overlay .vn-input input[type="text"]{width:calc(100% - 132px)}}
