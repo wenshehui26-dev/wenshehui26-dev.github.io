@@ -54,9 +54,10 @@
   /* 口型帧 2026-12-21 重做：half/open 是把嘴部贴片合成到 welcome 底图上
      （原帧整图重生成、人物左移 5px，切帧整图左右晃）。嘴外像素与底图
      完全一致，切帧只有嘴动。版本号 q5 防旧缓存。 */
-  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261221q4', '/assets/cards/host-mouth-half.jpg?v=20261221q5', '/assets/cards/host-mouth-open.jpg?v=20261221q5'];
+  const MOUTH = ['/assets/cards/host-welcome.jpg?v=20261227q6', '/assets/cards/host-mouth-half.jpg?v=20261227q6', '/assets/cards/host-mouth-open.jpg?v=20261227q6'];
   const READING = (hostImg && hostImg.dataset.poseB) || '/assets/cards/host-reading.jpg?v=20261221q4';
-  MOUTH.concat(READING).forEach(s => { const i = new Image(); i.src = s; });
+  /* 口型帧不在首页预加载（3张约680KB抢首屏带宽致图片慢），打开对话时再载 */
+  let mouthPreloaded=false; const preloadMouth=()=>{ if(mouthPreloaded) return; mouthPreloaded=true; mouthFrames.forEach((im,f)=>{ if(im&&f>0&&im.dataset.src) im.src=im.dataset.src; }); MOUTH.concat(READING).forEach(s=>{const i=new Image(); i.src=s;}); };
   /* 口型帧叠放：切 src 时新图未解码完浏览器继续显示旧图，160ms 切帧永远赶不上，
      嘴看起来不动。改为三帧预叠在舞台上、切 opacity，零解码延迟。 */
   const mouthFrames = [hostImg];
@@ -64,7 +65,7 @@
     [1, 2].forEach(f => {
       const im = document.createElement('img');
       im.className = 'vn-host vn-mouth-frame';
-      im.src = MOUTH[f];
+      im.dataset.src = MOUTH[f];
       im.alt = '';
       im.setAttribute('aria-hidden', 'true');
       im.style.opacity = '0';
@@ -343,6 +344,7 @@
     }
   };
   document.addEventListener('pointerdown', e => {
+    if (e.target.closest('[data-open-birth]')) preloadMouth();
     lip.unlock();
     const a = speaker.ensureEl();
     if (!a.dataset.primed && a.paused && !speaker.pending) {
