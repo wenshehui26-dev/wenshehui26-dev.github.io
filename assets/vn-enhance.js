@@ -206,7 +206,14 @@
     audio: null,
     currentEl: null,
     pending: false, // 自动播放被拒等点按补播中：点箭头先补播不推进
-    primedEl: null, // 点击手势内预热过的元素，第一句复用保授权
+    primedEl: null, // 兼容旧引用
+    el: null, // 全站唯一播放元素：每句换新元素时，未在手势内播过的元素会被
+              // iOS/微信/安卓自动播放策略间歇拒绝（有的有声有的无声真凶）。
+              // 同一元素在手势内播过一次后，换 src 续播全程有授权。
+    ensureEl() {
+      if (!this.el) { this.el = new Audio(); this.el.preload = 'auto'; }
+      return this.el;
+    },
     stop() {
       sayGen += 1;
       this.pending = false;
@@ -234,7 +241,13 @@
       /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
          对话会死等在第一句不推进（2026-12-21 录屏停 25 秒）。按字数
          估时长强制 finish，正常播完的句子不受影响。 */
-      later(finish, Math.min(15000, Math.max(6000, [...String(text || '')].length * 450 + 4000)));
+      const watchdogMs = Math.min(15000, Math.max(6000, [...String(text || '')].length * 450 + 4000));
+      const armWatchdog = () => later(() => {
+        if (done || my !== sayGen) return;
+        if (!started && this.on && src) { armWatchdog(); return; } // 还没出声不杀句：慢网加载中，杀了就是整句无声推进
+        finish();
+      }, watchdogMs);
+      armWatchdog();
       const src = el.dataset.voice;
       // 预加载后续台词（当前句插队优先、限并发）,下一句不等网络
       preloadVoices([...introLines, ...says].map(e => e.dataset.voice).filter(Boolean), src);
@@ -294,17 +307,21 @@
         const retry = why => {
           if (my !== sayGen || done || started) return;
           attempt += 1;
-          if (attempt > 2) { finish(); return; } // 共 3 次尝试仍失败：无声推进不卡对话
-          if (preloaded.get(src)) preloaded.delete(src); // 坏/卡的缓存元素弃用重建
-          later(() => { if (my === sayGen && !done && !started) tryPlay(new Audio(src)); }, why === 'stall' ? 0 : 400);
+          if (attempt > 2) { // 3 次仍失败：不无声推进，等下一次点按在手势栈内重播本句
+            speaker.pending = true;
+            const onGesture = () => {
+              document.removeEventListener('pointerdown', onGesture, true);
+              if (my === sayGen && !done && !started) { attempt = 0; speaker.pending = false; tryPlay(speaker.ensureEl()); }
+            };
+            document.addEventListener('pointerdown', onGesture, true);
+            return;
+          }
+          later(() => { if (my === sayGen && !done && !started) { const a = speaker.ensureEl(); try { a.load(); } catch (e) {} tryPlay(a); } }, why === 'stall' ? 0 : 400);
         };
-        let a = preloaded.get(src);
-        // 第一句复用点击手势内预热的元素（2026-12-22 录屏波形：各板块第一句无声、
-        // 第二句有声。开场 say 经 MutationObserver 触发不在手势栈内被自动播放策略拒，
-        // 点箭头补播又被推进杀掉）。预热元素已获播放授权，换 src 后仍可播。
-        if (speaker.primedEl) { a = speaker.primedEl; speaker.primedEl = null; a.muted = false; if (a.src !== new URL(src, location.href).href) a.src = src; }
-        else if (!a || (lip.isRouted(a) && (!lip.ctx || lip.ctx.state !== 'running'))) a = new Audio(src);
-        tryPlay(a); // 立即播放不等 ctx,保住点击手势授权,第一句不被拒
+        const a = speaker.ensureEl();
+        a.muted = false;
+        if (a.src !== new URL(src, location.href).href) a.src = src;
+        tryPlay(a); // 同一已授权元素换 src 续播，每句都有授权
         return;
       }
       if (el.hasAttribute('data-no-voice')) { fireStart(false); later(finish, 0); return; } // 显式无声：不朗读,嘴降频跟打字
@@ -326,13 +343,15 @@
     }
   };
   document.addEventListener('pointerdown', e => {
-    if (!e.target.closest('[data-open-birth]')) return;
     lip.unlock();
-    if (!speaker.primedEl) {
-      const a = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=');
+    const a = speaker.ensureEl();
+    if (!a.dataset.primed && a.paused && !speaker.pending) {
+      // 任意点按都在手势栈内预热唯一播放元素（旧版只认 data-open-birth，
+      // 从服务卡/其他入口进对话时第一句无授权被拒）
       a.muted = true;
-      const p = a.play(); if (p && p.catch) p.catch(() => {});
-      speaker.primedEl = a;
+      if (!a.src) a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+      const p = a.play();
+      if (p && p.then) p.then(() => { a.dataset.primed = '1'; a.muted = false; }).catch(() => { a.muted = false; });
     }
   }, true);
   const sndBtn = document.createElement('button');
@@ -388,8 +407,12 @@
       maybeDone();
     }, { onStart });
     /* 推进兜底：配音回调丢失也不死等，超时视为说完自动推进 */
-    later(() => { if (my === token && !spoken) { spoken = true; maybeDone(); } },
-      Math.min(16000, Math.max(7000, [...full].length * 450 + 5000)));
+    const armSpokenFallback = () => later(() => {
+      if (my !== token || spoken) return;
+      if (speaker.on && el.dataset.voice) { armSpokenFallback(); return; } // 配音还在播/等补播，不自动推进杀声
+      spoken = true; maybeDone();
+    }, Math.min(16000, Math.max(7000, [...full].length * 450 + 5000)));
+    armSpokenFallback();
     if (reduce) {
       el.textContent = full; markDone(el); typed = true;
       typeTimer = setTimeout(() => { if (my === token) speak(); }, Math.max(0, delay || 0));
