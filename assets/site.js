@@ -172,17 +172,43 @@ window.BirthSubmit = {
   invalidate() { submitGen += 1; submitting = false; },
   busy: () => submitting
 };
+/* 第5问提交零反馈修复（2026-12-27 森林真机：点「查看命盘」没下一步）。
+   真凶链：出生日期是藏起来的 required 输入框（1px 透明、在已隐藏的第一问里），
+   它一旦与年月日下拉脱同步为空，浏览器原生校验在 submit 事件之前静默拦截，
+   校验气泡锚在看不见的元素上，用户点按钮毫无反应；旧处理里日期为空也是静默 return。
+   修：关原生校验（校验全走这里并给可见反馈）；日期为空先从年月日下拉恢复；
+   仍无效回第一问并明确提示；称呼可空照常提交。 */
+if (birthForm) birthForm.noValidate = true;
 if (birthForm) birthForm.addEventListener('submit', async event => {
   event.preventDefault();
-  if (submitting) return;
+  const submitBtnEarly = birthForm.querySelector('button[type="submit"]');
+  if (submitting) { showToast('正在排盘，请稍等…'); return; }
   const fd = new FormData(birthForm);
-  const [y, m, d] = String(fd.get('birthDate') || '').split('-').map(Number);
-  if (!y || !m || !d) return;
+  let [y, m, d] = String(fd.get('birthDate') || '').split('-').map(Number);
+  if (!y || !m || !d) {
+    // 隐藏日期框与下拉脱同步：以用户实际选的年月日为准恢复，不让他重填
+    const sels = birthForm.querySelectorAll('.dialog-step[data-step="0"] .vn-date select');
+    if (sels.length === 3) {
+      y = Number(sels[0].value); m = Number(sels[1].value); d = Number(sels[2].value);
+      if (y && m && d) {
+        const pad = n => String(n).padStart(2, '0');
+        const src = birthForm.elements.namedItem('birthDate');
+        if (src) src.value = y + '-' + pad(m) + '-' + pad(d);
+      }
+    }
+  }
+  if (!y || !m || !d) {
+    showToast('出生日期还没选好，已带你回第一问');
+    if (window.BirthFlow) window.BirthFlow.showStep(0);
+    const err = birthForm.querySelector('.vn-date-err');
+    if (err) { err.textContent = '请先选好出生的年、月、日，再点继续'; err.hidden = false; }
+    return;
+  }
   submitting = true;
   const myGen = ++submitGen;
   const alive = () => myGen === submitGen && birthIsOpen();
-  const submitBtn0 = birthForm.querySelector('button[type="submit"]');
-  if (submitBtn0) submitBtn0.disabled = true;
+  const submitBtn0 = submitBtnEarly;
+  if (submitBtn0) { submitBtn0.disabled = true; submitBtn0.dataset.label = submitBtn0.textContent; submitBtn0.textContent = '正在排盘…'; }
   delete birthForm.dataset.editing;
   if (window.VN) { window.VN.setPose('reading'); } // reading 只在排盘等待期
   document.dispatchEvent(new CustomEvent('birth:submit-start'));
@@ -213,7 +239,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     data = j.data;
   } catch (e) {
     submitting = false;
-    if (submitBtn0) submitBtn0.disabled = false;
+    if (submitBtn0) { submitBtn0.disabled = false; if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
     if (!alive()) return; // 已关弹窗/已重置：不回写
     if (window.VN) window.VN.setPose('welcome');
     result.innerHTML = '<p>' + escHtml(window.ChartFix ? ChartFix.errText(e) : '排盘服务暂时无法连接，请稍后再试。') + '</p>'
@@ -223,7 +249,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     return;
   }
   submitting = false;
-  if (submitBtn0) submitBtn0.disabled = false;
+  if (submitBtn0) { submitBtn0.disabled = false; if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
   if (!alive()) return; // 在途期间关了弹窗：结果丢弃，不触发 AI 解读
   if (window.VN) window.VN.setPose('welcome');
   const bi = data.bazi_info;
