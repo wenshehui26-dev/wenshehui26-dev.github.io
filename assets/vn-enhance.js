@@ -245,8 +245,14 @@
       const fireStart = audible => {
         if (started || my !== sayGen) return;
         started = true;
-        if (audible) { hideVoiceWait(); lip.startTimer(160); } else lip.restore(); // 嘴只在真出声(playing)时动，无声不空动
-        if (opts && opts.onStart) opts.onStart(audible);
+        if (!audible) { lip.restore(); if (opts && opts.onStart) opts.onStart(false); return; }
+        /* playing 事件比扬声器真出声早约 200ms（安卓/微信尤甚），
+           嘴与字幕同延 200ms 再起，否则先张嘴、先出字幕后有声（2026-12-27 森林录屏） */
+        later(() => {
+          if (my !== sayGen || done) return;
+          hideVoiceWait(); lip.startTimer(160);
+          if (opts && opts.onStart) opts.onStart(true);
+        }, 200);
       };
       const finish = () => { if (!done && my === sayGen) { done = true; hideVoiceWait(); if (!started && speaker.audio) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
       /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
@@ -461,9 +467,10 @@
     typeTimer = setTimeout(() => {
       if (my !== token) return;
       speak(() => begin());
-      // 配音加载慢:最多等 1200ms 就先打字(嘴已由 fireStart 降频兜底或仍静止),
-      // 声音随后到时 playing 事件把口型提回正常频,不再嘴先动半天没声音
-      later(() => { if (!begun && my === token) { if (speaker.on && el.dataset.voice) showVoiceWait(); begin(); } }, 1200); // 先打字、嘴不动，出声后 playing 才动嘴；超时给加载反馈
+      /* 字幕不先跑：配音未出声就等，只给加载反馈不打字。
+         旧版 1200ms 超时先打字，字幕出来等一下才有话音（2026-12-27 森林录屏真凶）。
+         配音失败/超时由 say 的 finish→fireStart(false) 放行打字，不会死等。 */
+      later(() => { if (!begun && my === token && speaker.on && el.dataset.voice) showVoiceWait(); }, 600);
     }, Math.max(0, delay || 0));
   };
 
