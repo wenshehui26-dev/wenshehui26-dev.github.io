@@ -45,9 +45,9 @@ function frame(now) {
   if (!visible || reduce) return;
   cx += (tx - cx) * 0.08;
   cy += (ty - cy) * 0.08;
-  bg.style.transform   = `translate3d(${cx * 5}px, ${cy * 5}px, 0)`;
-  fg.style.transform   = `translate3d(${cx * 9}px, ${cy * 9}px, 0)`;
-  dust.style.transform = `translate3d(${cx * 16}px, ${cy * 16}px, 0)`;
+  bg.style.transform   = `translate3d(${cx * 10}px, ${cy * 10}px, 0)`;
+  fg.style.transform   = `translate3d(${cx * 18}px, ${cy * 18}px, 0)`;
+  dust.style.transform = `translate3d(${cx * 32}px, ${cy * 32}px, 0)`;
   ctx.clearRect(0, 0, c.width, c.height);
   const t = ((now || t0) - t0) / 1000;
   for (const p of parts) {
