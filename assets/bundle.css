@@ -1081,3 +1081,20 @@ body.sf-open { overflow: hidden; }
 .queen25d .card-kicker,.queen25d .feature-copy{z-index:5}
 .queen25d .feature-symbol{display:none}
 @media (prefers-reduced-motion:reduce){.q25-layer{transform:none!important}}
+
+/* 管理者原码三层视差（2026-12-28） */
+.parallax { position: relative; overflow: hidden; }
+.parallax .layer { position: absolute; inset: -20px; will-change: transform; pointer-events: none; }
+.parallax .layer img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.parallax .bg { z-index: 1; }
+.parallax .bg img { object-position: center 18%; }
+.parallax .fg { z-index: 2; }
+.parallax .fg img { object-position: center 10%; }
+.parallax .dust { z-index: 3; pointer-events: none; }
+.parallax .dust canvas { width: 100%; height: 100%; display: block; }
+.parallax .text { position: absolute; inset: 0; z-index: 4; }
+.parallax .text::after { content: ""; position: absolute; inset: auto 0 0 0; height: 42%; background: linear-gradient(transparent, rgba(8,2,18,.92)); pointer-events: none; }
+.parallax .card-kicker, .parallax .feature-symbol, .parallax .feature-copy { z-index: 5; }
+.parallax .text { padding: 18px; box-sizing: border-box; }
+#px.featured-card { transform: none !important; }
+.parallax .feature-symbol { display: none; }
