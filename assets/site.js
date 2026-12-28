@@ -3,7 +3,7 @@ const cardData = {
     { tag: '命盘入门', title: '八字命盘解读', image: 'bazi-guide.jpg', text: '用五行视角整理你的天赋与节奏。', icon: '八字', tone: 'amber' },
     { tag: '职涯方向', title: '事业方向分析', image: 'career.jpg', text: '找到适合发挥的方向与步调。', icon: '山', tone: 'blue' },
     { tag: '年度指引', title: '今年运势指引', image: 'year.jpg', text: '整理今年的机会、提醒与选择。', icon: '年', tone: 'rose' },
-    { tag: '一事一问 · ¥19.9', title: '奇门解盘', image: 'queen-qimen.jpg?v=1', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' }
+    { tag: '一事一问 · ¥19.9', title: '奇门解盘', image: 'dark-queen.jpg', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' }
   ],
   love: [
     { tag: '关系探索', title: '感情命盘', image: 'heart.jpg', text: '看见你在关系中的需要与魅力。', icon: '心', tone: 'rose' },
