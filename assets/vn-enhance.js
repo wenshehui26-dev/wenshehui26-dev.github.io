@@ -254,7 +254,9 @@
           if (opts && opts.onStart) opts.onStart(true);
         }, 200);
       };
-      const finish = () => { if (!done && my === sayGen) { done = true; hideVoiceWait(); if (!started && speaker.audio) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); if (!typingEl) lip.restore(); if (onDone) onDone(); } };
+      /* 停嘴无条件：旧版挂全局 typingEl 判断，打字已结束/已切下一句时两处停嘴都落空，
+         口型定时器没人清，第一段说完嘴不停（2026-12-29 森林真机）。ended/失败/超时一律停。 */
+      const finish = () => { if (!done && my === sayGen) { done = true; hideVoiceWait(); lip.restore(); if (speaker.audio && !speaker.audio.ended) { try { speaker.audio.pause(); } catch (e) { /* 忽略 */ } } fireStart(false); lip.restore(); if (onDone) onDone(); } };
       /* 看门狗：配音 ended/error 都不来（网络卡顿、TTS onend 丢失）时
          对话会死等在第一句不推进（2026-12-21 录屏停 25 秒）。按字数
          估时长强制 finish，正常播完的句子不受影响。 */
@@ -290,20 +292,29 @@
           if (my !== sayGen || done || started) return;
           const myAttempt = attempt;
           this.audio = a;
-          const onPlaying = () => { if (myAttempt === attempt) { speaker.pending = false; fireStart(true);
+          const onPlaying = () => { if (myAttempt === attempt) { speaker.pending = false; a.muted = false;
+            if (started) lip.startTimer(160); // 卡顿恢复出声，嘴跟着恢复（fireStart 只触发一次）
+            fireStart(true);
             const order = [...introLines, ...says].map(e => e.dataset.voice).filter(Boolean);
             const i = order.indexOf(src); if (i >= 0) preloadVoices(order.slice(i + 1, i + 3));
           } }; // 真出声才动嘴
-          const onEnded = () => { cleanup(); if (myAttempt === attempt) finish(); };
-          const onError = () => { cleanup(); if (myAttempt === attempt) retry('error'); };
+          const onEnded = () => { cleanup(); lip.restore(); if (myAttempt === attempt) finish(); };
+          const onError = () => { cleanup(); lip.restore(); if (myAttempt === attempt) retry('error'); };
+          /* 卡顿/暂停立即停嘴：声音停了嘴还动是真机投诉原话。waiting=缓冲断流，pause=被停。 */
+          const onWaiting = () => { if (myAttempt === attempt && started && !done) lip.restore(); };
+          const onPause = () => { if (myAttempt === attempt && started && !done && !a.ended) lip.restore(); };
           const cleanup = () => {
             a.removeEventListener('playing', onPlaying);
             a.removeEventListener('ended', onEnded);
             a.removeEventListener('error', onError);
+            a.removeEventListener('waiting', onWaiting);
+            a.removeEventListener('pause', onPause);
           };
           a.addEventListener('playing', onPlaying);
           a.addEventListener('ended', onEnded);
           a.addEventListener('error', onError);
+          a.addEventListener('waiting', onWaiting);
+          a.addEventListener('pause', onPause);
           // 未加载完不设 currentTime：对 readyState 0 的元素 seek 会触发重载
           if (a.readyState > 0 && a.currentTime > 0) { try { a.currentTime = 0; } catch (e) { /* 忽略 */ } }
           if (a.readyState < 2 && a.networkState === 0) { try { a.load(); } catch (e) { /* 忽略 */ } }
@@ -323,13 +334,16 @@
             }
             retry('rejected');
           });
-          /* 卡顿看门狗：2.5 秒还没出声且元素没数据（readyState<2）才换新元素；
-             已有数据只是没播起来就再 play() 一次，不弃用已缓冲元素。 */
-          later(() => {
+          /* 卡顿看门狗：正在加载（networkState=2）绝不重试——旧版每 2.5 秒 retry 里
+             load() 把已缓冲数据清零重下，慢网永远缓冲不完、整句无声（2026-12-29 真机）。
+             只有没在加载且没数据才重试；有数据没播起来再 play() 一次。 */
+          const stallCheck = () => later(() => {
             if (my !== sayGen || done || started || myAttempt !== attempt) return;
             if (a.readyState >= 2) { const p2 = a.play(); if (p2 && p2.catch) p2.catch(() => {}); }
+            else if (a.networkState === 2) stallCheck(); // 还在下载，等它，不清缓冲
             else retry('stall');
           }, 2500);
+          stallCheck();
         };
         const retry = why => {
           if (my !== sayGen || done || started) return;
@@ -343,7 +357,7 @@
             document.addEventListener('pointerdown', onGesture, true);
             return;
           }
-          later(() => { if (my === sayGen && !done && !started) { const a = speaker.ensureEl(); try { a.load(); } catch (e) {} tryPlay(a); } }, why === 'stall' ? 0 : 400);
+          later(() => { if (my === sayGen && !done && !started) { const a = speaker.ensureEl(); a.muted = false; if (a.readyState === 0 && a.networkState !== 2) { try { a.load(); } catch (e) {} } tryPlay(a); } }, why === 'stall' ? 0 : 400);
         };
         const a = speaker.ensureEl();
         a.muted = false;
@@ -374,13 +388,16 @@
     if (e.target.closest('[data-open-birth]')) preloadMouth();
     lip.unlock();
     const a = speaker.ensureEl();
-    if (!a.dataset.primed && a.paused && !speaker.pending) {
-      // 任意点按都在手势栈内预热唯一播放元素（旧版只认 data-open-birth，
-      // 从服务卡/其他入口进对话时第一句无授权被拒）
+    /* 预热只在对话未打开时做，且标记立即置位：旧版对话中点按（paused 的加载间隙）
+       也会把唯一元素 muted=true 再 play，竞态下整句被静音、嘴动没声；
+       primed 只在 play 成功后置位，被打断就每次点按重复静音（2026-12-29 真机无声帮凶）。 */
+    if (!a.dataset.primed && a.paused && !speaker.pending && !overlay.classList.contains('open')) {
+      a.dataset.primed = '1';
       a.muted = true;
       if (!a.src) a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
       const p = a.play();
-      if (p && p.then) p.then(() => { a.dataset.primed = '1'; a.muted = false; }).catch(() => { a.muted = false; });
+      if (p && p.then) p.then(() => { a.muted = false; }).catch(() => { a.muted = false; });
+      else a.muted = false;
     }
   }, true);
   const sndBtn = document.createElement('button');
@@ -432,7 +449,7 @@
     typeState = { el, markTyped: () => { typed = true; maybeDone(); } };
     const speak = onStart => speaker.say(el, full, el.dataset.lang, () => {
       spoken = true;
-      if (typingEl === el) lip.restore(); // 声音结束嘴就停，剩余打字期不空动
+      lip.restore(); // 声音结束嘴就停，无条件（旧版挂 typingEl 判断会落空）
       maybeDone();
     }, { onStart });
     /* 推进兜底：配音回调丢失也不死等，超时视为说完自动推进 */
