@@ -266,7 +266,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   const hostEl = ELEMENT_OF_STEM[bi.daymaster];
   const hostLine = (!document.body.dataset.service || document.body.dataset.service === 'bazi') ? (HOST_LINE_BY_ELEMENT[hostEl] || '') : '';
   // 结果页角色点评对应的录音：reaction-木 / 火 / 土 / 金 / 水
-  const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3?v=20261219c') + '"' : '';
+  const hostVoice = hostLine ? ' data-voice="' + encodeURI('/assets/voice/reaction-' + hostEl + '.mp3?v=20261229v2') + '"' : '';
   const pos = ['年柱', '月柱', '日柱', '时柱'];
   const pillars = bi.bazi.map((gz, i) => {
     if (i === 3 && hourUnknown) return '<span><small>时柱</small><b>待补</b><i>出生时辰未定</i></span>';

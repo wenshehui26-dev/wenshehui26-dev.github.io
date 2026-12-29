@@ -131,7 +131,7 @@
   const introLine = introEl.querySelector('.vm-intro-line');
   introLine.dataset.full = STEPS[0].say;
   introLine.dataset.lang = 'zh-CN';
-  introLine.dataset.voice = '/assets/voice/match-0.mp3?v=20261219c';
+  introLine.dataset.voice = '/assets/voice/match-0.mp3?v=20261229v2';
   introLine.textContent = STEPS[0].say;
   form.appendChild(introEl);
   let introAutoTimer = null;
@@ -165,7 +165,7 @@
     const st = document.createElement('div');
     st.className = 'dialog-step'; st.dataset.step = i; if (i) st.hidden = true;
     const p = document.createElement('p');
-    p.className = 'dialog-say vn-say'; p.textContent = s.say; p.dataset.full = s.say; p.dataset.lang = 'zh-CN'; p.dataset.voice = '/assets/voice/match-' + i + '.mp3?v=20261219c';
+    p.className = 'dialog-say vn-say'; p.textContent = s.say; p.dataset.full = s.say; p.dataset.lang = 'zh-CN'; p.dataset.voice = '/assets/voice/match-' + i + '.mp3?v=20261229v2';
     p.tabIndex = -1; p.setAttribute('aria-live', 'polite'); p.setAttribute('aria-atomic', 'true');
     st.appendChild(p);
     if (s.t === 'date' || s.t === 'name') {
@@ -278,7 +278,7 @@
       p.setAttribute('data-no-voice', ''); // 开场已说过 match-0，第一问显式无声不重复
     } else {
       p.dataset.full = STEPS[0].say;
-      p.dataset.voice = '/assets/voice/match-0.mp3?v=20261219c';
+      p.dataset.voice = '/assets/voice/match-0.mp3?v=20261229v2';
       p.removeAttribute('data-no-voice');
     }
     p.textContent = p.dataset.full;

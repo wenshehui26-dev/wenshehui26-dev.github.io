@@ -121,9 +121,9 @@
      答案只放表单变量（页面内存），经 ai-reading.js 的 notes 通道发给 AI；合盘不走单人表单，不出现此问。
      首页直接排盘与八字/运势/平衡用「挂心的事」组。 */
   const SITUATION = {
-    heart:   { services: ['heart', 'timing'], line: '再多问一句喔，你现在感情上是什么状态呀？说不说都没关系，知道了我能看得更贴你一点。', voice: '/assets/voice/q-situation-heart.mp3?v=20261219c', options: ['单身', '暧昧中', '恋爱中', '已婚', '刚分开不久', '先不说'] },
-    work:    { services: ['career', 'path', 'wealth'], line: '再多问一句喔，你现在工作上是什么状态呀？不用细说，选个大概的就行。', voice: '/assets/voice/q-situation-work.mp3?v=20261219c', options: ['上班中', '创业做生意', '自由职业', '待业或转行中', '还在读书', '先不说'] },
-    concern: { services: [], line: '再多问一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。', voice: '/assets/voice/q-situation-concern.mp3?v=20261219c', options: ['事业', '感情', '家人', '钱', '还没想清楚', '先不说'] }
+    heart:   { services: ['heart', 'timing'], line: '再多问一句喔，你现在感情上是什么状态呀？说不说都没关系，知道了我能看得更贴你一点。', voice: '/assets/voice/q-situation-heart.mp3?v=20261229v2', options: ['单身', '暧昧中', '恋爱中', '已婚', '刚分开不久', '先不说'] },
+    work:    { services: ['career', 'path', 'wealth'], line: '再多问一句喔，你现在工作上是什么状态呀？不用细说，选个大概的就行。', voice: '/assets/voice/q-situation-work.mp3?v=20261229v2', options: ['上班中', '创业做生意', '自由职业', '待业或转行中', '还在读书', '先不说'] },
+    concern: { services: [], line: '再多问一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。', voice: '/assets/voice/q-situation-concern.mp3?v=20261229v2', options: ['事业', '感情', '家人', '钱', '还没想清楚', '先不说'] }
   };
   const situationOf = key => Object.keys(SITUATION).find(g => SITUATION[g].services.includes(key)) || 'concern';
   let voiceBase = null;
@@ -143,12 +143,12 @@
     const v = VOICE[key];
     // 录音显式绑定每句台词（data-voice-key / data-intro），不按序号配，插入新问题不会错位；
     // 服务专属台词换 svc-<服务>-… 录音，其余恢复各自原绑定的录音
-    introLines.forEach(l => { const base = voiceBase.intro[l.dataset.intro]; const mine = v && v.intro[l.dataset.intro]; const t = mine || base.text; l.dataset.full = t; l.textContent = t; if (mine) { l.dataset.voice = '/assets/voice/svc-' + key + '-intro-' + l.dataset.intro + '.mp3?v=20261219c'; l.removeAttribute('data-no-voice'); } else if (base.voice) { l.dataset.voice = base.voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); } });
+    introLines.forEach(l => { const base = voiceBase.intro[l.dataset.intro]; const mine = v && v.intro[l.dataset.intro]; const t = mine || base.text; l.dataset.full = t; l.textContent = t; if (mine) { l.dataset.voice = '/assets/voice/svc-' + key + '-intro-' + l.dataset.intro + '.mp3?v=20261229v2'; l.removeAttribute('data-no-voice'); } else if (base.voice) { l.dataset.voice = base.voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); } });
     const sit = SITUATION[situationOf(key)];
     says.forEach(l => {
       const k = l.dataset.voiceKey, base = voiceBase.say[k];
       let t = base.text, voice = base.voice;
-      if (k === 'ask' && v) { t = v.ask; voice = '/assets/voice/svc-' + key + '-ask.mp3'; }
+      if (k === 'ask' && v) { t = v.ask; voice = '/assets/voice/svc-' + key + '-ask.mp3?v=20261229v2'; }
       if (k === 'situation') { t = sit.line; voice = sit.voice; }
       l.dataset.full = t;
       if (voice) { l.dataset.voice = voice; l.removeAttribute('data-no-voice'); } else { delete l.dataset.voice; l.setAttribute('data-no-voice', ''); }

@@ -110,7 +110,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   });
   el.chips.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    el.input.value = b.textContent; el.input.focus({ preventScroll: true });
+    el.input.value = b.textContent; el.go.click(); // 点选项直接上香跳转,不再只填框
   });
   el.input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); el.go.click(); } });
   el.go.addEventListener('click', async () => {

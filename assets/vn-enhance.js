@@ -170,19 +170,19 @@
   const blobCache = new Map();   // src -> blobURL
   const blobJobs = new Map();    // src -> Promise<blobURL|null>
   const fetchQueue = [];
-  let fetchActive = false;
+  let fetchActive = 0; const FETCH_MAX = 4;
   const pumpFetch = () => {
-    if (fetchActive) return;
+    while (fetchActive < FETCH_MAX && fetchQueue.length) {
     const job = fetchQueue.shift();
-    if (!job) return;
-    fetchActive = true;
+    fetchActive += 1;
     const ctrl = ('AbortController' in window) ? new AbortController() : null;
     const kill = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
     fetch(job.src, ctrl ? { signal: ctrl.signal } : undefined)
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.blob(); })
       .then(b => { const url = URL.createObjectURL(b); blobCache.set(job.src, url); job.resolve(url); })
       .catch(() => job.resolve(null))
-      .finally(() => { if (kill) clearTimeout(kill); fetchActive = false; pumpFetch(); });
+      .finally(() => { if (kill) clearTimeout(kill); fetchActive -= 1; pumpFetch(); });
+    }
   };
   const fetchVoice = (src, priority) => {
     if (!src) return Promise.resolve(null);
@@ -204,6 +204,11 @@
     return p;
   };
   const preloadVoices = list => { (list || []).forEach(src => fetchVoice(src, false)); };
+  /* 首页空闲预加载全部53句(压缩后共1.36MB),开板块不再等声音 */
+  const ALL_VOICES = ["intro-0.mp3", "intro-1.mp3", "intro-2.mp3", "intro-3.mp3", "intro-4.mp3", "match-0.mp3", "match-1.mp3", "match-2.mp3", "match-3.mp3", "match-4.mp3", "match-5.mp3", "match-6.mp3", "match-7.mp3", "q-0.mp3", "q-1.mp3", "q-2.mp3", "q-3.mp3", "q-situation-concern.mp3", "q-situation-heart.mp3", "q-situation-work.mp3", "reaction-土.mp3", "reaction-木.mp3", "reaction-水.mp3", "reaction-火.mp3", "reaction-金.mp3", "svc-balance-ask.mp3", "svc-balance-intro-1.mp3", "svc-balance-intro-3.mp3", "svc-balance-intro-4.mp3", "svc-career-ask.mp3", "svc-career-intro-1.mp3", "svc-career-intro-3.mp3", "svc-career-intro-4.mp3", "svc-heart-ask.mp3", "svc-heart-intro-1.mp3", "svc-heart-intro-3.mp3", "svc-heart-intro-4.mp3", "svc-path-ask.mp3", "svc-path-intro-1.mp3", "svc-path-intro-3.mp3", "svc-path-intro-4.mp3", "svc-timing-ask.mp3", "svc-timing-intro-1.mp3", "svc-timing-intro-3.mp3", "svc-timing-intro-4.mp3", "svc-wealth-ask.mp3", "svc-wealth-intro-1.mp3", "svc-wealth-intro-3.mp3", "svc-wealth-intro-4.mp3", "svc-year-ask.mp3", "svc-year-intro-1.mp3", "svc-year-intro-3.mp3", "svc-year-intro-4.mp3"].map(n => '/assets/voice/' + encodeURI(n) + '?v=20261229v2');
+  const idlePreload = () => preloadVoices(ALL_VOICES);
+  if ('requestIdleCallback' in window) requestIdleCallback(idlePreload, { timeout: 2500 }); else setTimeout(idlePreload, 1200);
+
   let sayGen = 0;
   const voiceWait = document.createElement('div');
   voiceWait.textContent = '声音加载中…';
@@ -740,7 +745,7 @@
     if (!t) return;
     lip.unlock(); plan = null;
     if (t.dataset.birthMode === 'match') {
-      preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261219c'));
+      preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261229v2'));
     } else {
       preloadVoices([introLines[1], introLines[3], ...says].map(el => el && el.dataset.voice).filter(Boolean));
     }

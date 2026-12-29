@@ -22,17 +22,17 @@
   <link rel="stylesheet" href="./assets/bundle.css?v=b7">
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q1" type="image/webp" fetchpriority="high">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c26" defer></script>
+  <script src="./assets/site.js?v=c27" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
-  <script src="./assets/service-frame.js?v=s12" defer></script>
+  <script src="./assets/service-frame.js?v=s13" defer></script>
   <script src="./assets/result-modules.js?v=r7" defer></script>
 <script src="./assets/ai-reading.js?v=a3" defer></script>
-  <script src="./assets/vn-enhance.js?v=m35" defer></script>
+  <script src="./assets/vn-enhance.js?v=m36" defer></script>
   <script src="./assets/queen25d.js?v=q5" defer></script>
   <!-- vn-clips.js 旧循环视频已退役（旧形象与配音口型不同步），改用新形象静态图+口型帧（vn-enhance.js lip）；文件保留备查 -->
   <!-- <script src="./assets/vn-clips.js?v=m4" defer></script> -->
-  <script src="./assets/vn-match.js?v=m16" defer></script>
+  <script src="./assets/vn-match.js?v=m17" defer></script>
   <script src="./assets/home-frame.js?v=h2" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
   <script src="./assets/session-reset.js?v=x3" defer></script>
@@ -144,37 +144,37 @@
     <section class="vn-textbox" role="dialog" aria-modal="true" aria-labelledby="birth-title">
       <h2 id="birth-title" class="sr-only">开始免费八字分析</h2>
       <div class="vn-intro" id="vn-intro">
-        <div class="vn-intro-line" data-intro="0" data-voice="/assets/voice/intro-0.mp3?v=20261219c">哎，你来啦，快进来，快进来，一路过来很累吧，先坐一下喘口气。</div>
-        <div class="vn-intro-line" data-intro="1" hidden data-voice="/assets/voice/intro-1.mp3?v=20261219c">今天想问什么都可以哦，不用紧张，放轻松聊就好。</div>
-        <div class="vn-intro-line" data-intro="2" hidden data-voice="/assets/voice/intro-2.mp3?v=20261219c">我看一下哦……</div>
-        <div class="vn-intro-line" data-intro="3" hidden data-voice="/assets/voice/intro-3.mp3?v=20261219c">哎，你身上的气场跟一般人不太一样哎。</div>
-        <div class="vn-intro-line" data-intro="4" hidden data-voice="/assets/voice/intro-4.mp3?v=20261219c">来，我们一起看看你的命盘吧。</div>
+        <div class="vn-intro-line" data-intro="0" data-voice="/assets/voice/intro-0.mp3?v=20261229v2">哎，你来啦，快进来，快进来，一路过来很累吧，先坐一下喘口气。</div>
+        <div class="vn-intro-line" data-intro="1" hidden data-voice="/assets/voice/intro-1.mp3?v=20261229v2">今天想问什么都可以哦，不用紧张，放轻松聊就好。</div>
+        <div class="vn-intro-line" data-intro="2" hidden data-voice="/assets/voice/intro-2.mp3?v=20261229v2">我看一下哦……</div>
+        <div class="vn-intro-line" data-intro="3" hidden data-voice="/assets/voice/intro-3.mp3?v=20261229v2">哎，你身上的气场跟一般人不太一样哎。</div>
+        <div class="vn-intro-line" data-intro="4" hidden data-voice="/assets/voice/intro-4.mp3?v=20261229v2">来，我们一起看看你的命盘吧。</div>
         <button class="vn-next vn-intro-next" type="button" data-intro-next aria-label="继续">→</button>
       </div>
       <div class="vn-progress" id="vn-progress" aria-hidden="true" hidden><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i><i data-dot></i></div>
       <form id="birth-form" class="guided-form" autocomplete="off" hidden>
         <div class="dialog-step" data-step="0">
-          <p class="dialog-say vn-say" data-voice-key="ask" data-voice="/assets/voice/q-0.mp3?v=20261220a">要不要让我看看，你的命盘里藏着什么？先告诉我，你是哪天出生的呀？</p>
+          <p class="dialog-say vn-say" data-voice-key="ask" data-voice="/assets/voice/q-0.mp3?v=20261229v2">要不要让我看看，你的命盘里藏着什么？先告诉我，你是哪天出生的呀？</p>
           <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2026-12-31"></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="1" hidden>
-          <p class="dialog-say vn-say" data-voice-key="time" data-voice="/assets/voice/q-1.mp3?v=20261219c">好，记下了。那——你出生的时辰，还记得吗？</p>
+          <p class="dialog-say vn-say" data-voice-key="time" data-voice="/assets/voice/q-1.mp3?v=20261229v2">好，记下了。那——你出生的时辰，还记得吗？</p>
           <div class="vn-input"><select name="birthTime"><option value="unknown">不确定／不知道</option><option>子时（23:00–01:00）</option><option>丑时（01:00–03:00）</option><option>寅时（03:00–05:00）</option><option>卯时（05:00–07:00）</option><option>辰时（07:00–09:00）</option><option>巳时（09:00–11:00）</option><option>午时（11:00–13:00）</option><option>未时（13:00–15:00）</option><option>申时（15:00–17:00）</option><option>酉时（17:00–19:00）</option><option>戌时（19:00–21:00）</option><option>亥时（21:00–23:00）</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="2" hidden>
-          <p class="dialog-say vn-say" data-voice-key="gender" data-voice="/assets/voice/q-2.mp3?v=20261219c">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
+          <p class="dialog-say vn-say" data-voice-key="gender" data-voice="/assets/voice/q-2.mp3?v=20261229v2">再问一句——方便告诉我你的性别吗？会影响大运的推算，不说也没关系。</p>
           <div class="vn-input"><select name="gender"><option>不指定</option><option>女性</option><option>男性</option><option>其他</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="3" hidden>
-          <p class="dialog-say vn-say" data-voice-key="situation" data-voice="/assets/voice/q-situation-concern.mp3?v=20261219c">最后聊一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。</p>
+          <p class="dialog-say vn-say" data-voice-key="situation" data-voice="/assets/voice/q-situation-concern.mp3?v=20261229v2">最后聊一句喔，最近最挂心的是哪件事呀？选一个就好，帮我把话说到点子上。</p>
           <div class="vn-input"><select name="situation" aria-label="处境选项（可跳过）"><option>事业</option><option>感情</option><option>家人</option><option>钱</option><option>还没想清楚</option><option selected>先不说</option></select></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="4" hidden>
-          <p class="dialog-say vn-say" data-voice-key="name" data-voice="/assets/voice/q-3.mp3?v=20261219c">最后一步了。我该怎么称呼你？</p>
+          <p class="dialog-say vn-say" data-voice-key="name" data-voice="/assets/voice/q-3.mp3?v=20261229v2">最后一步了。我该怎么称呼你？</p>
           <div class="vn-input"><input name="displayName" type="text" autocomplete="off" placeholder="如何称呼你？" maxlength="20"></div>
           <button class="vn-next vn-next-text" type="submit" aria-label="查看我的命盘">查看命盘 →</button>
         </div>
