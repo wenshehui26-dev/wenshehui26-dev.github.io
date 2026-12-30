@@ -139,6 +139,26 @@ function getUserId() {
   }
   return uid;
 }
+// 与首页 ai-reading.js 同一份令牌（localStorage yzg_utk）：已在首页绑定的用户到奇门页
+// 带的是同一个令牌；只用过奇门的老用户首次带令牌访问自动绑定，积分不丢。
+let _memTok = '';
+function getUserToken() {
+  let t = null;
+  try { t = localStorage.getItem('yzg_utk'); } catch (_) {}
+  if (!t || !/^[A-Za-z0-9_-]{16,128}$/.test(t)) t = _memTok;
+  if (!t || !/^[A-Za-z0-9_-]{16,128}$/.test(t)) {
+    let r = '';
+    try { const a = new Uint8Array(24); crypto.getRandomValues(a); for (let i = 0; i < a.length; i++) r += ('0' + a[i].toString(16)).slice(-2); } catch (_) {}
+    if (!r) { for (let i = 0; i < 48; i++) r += Math.floor(Math.random() * 16).toString(16); }
+    t = 'tk_' + r;
+    try { localStorage.setItem('yzg_utk', t); t = localStorage.getItem('yzg_utk') || t; } catch (_) {}
+    _memTok = t;
+  }
+  return t;
+}
+const authHeaders = () => ({ 'Content-Type': 'application/json', 'x-user-token': getUserToken() });
+const isAuthErr = d => d && (d.error === 'auth_required' || d.error === 'auth_mismatch');
+const AUTH_MSG = '账号验证没通过：请用原来购买/使用本服务的浏览器打开（积分绑定在原浏览器），或联系客服 3572858243@qq.com';
 
 // 默认起局时间 = 现在
 (function(){
@@ -197,13 +217,14 @@ async function submitQimen() {
   try {
     const r = await fetch(API + '/qimen', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify({ userId: getUserId(), t, question })
     });
     const d = await r.json().catch(() => ({}));
     document.getElementById('loading').style.display = 'none';
     btn.disabled = false;
 
+    if (isAuthErr(d)) { showErr(AUTH_MSG); return; }
     if (r.status === 403 && d.error === 'limit_reached') { openPay('qimen'); return; }
     if (!r.ok || !d.ok) { showErr('解盘失败，本次次数已自动退还，请稍后重试' + (d.detail ? '（' + d.detail + '）' : '')); return; }
 
@@ -242,12 +263,12 @@ async function openPay(product){
   _payShow('正在生成订单…', '', '', null);
   let r, d;
   try {
-    r = await fetch(API + '/create-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ userId: getUserId(), product }) });
+    r = await fetch(API + '/create-order', { method:'POST', headers: authHeaders(), body: JSON.stringify({ userId: getUserId(), product }) });
     d = await r.json().catch(() => ({}));
   } catch (e) { if (token !== _payToken) return; _payShow('网络错误', '', '请关闭后重试', null); return; }
   if (token !== _payToken) return;
   if (r.status === 409) { _payShow('当前有人在付款', '', '请 ' + (d.retry_after || 30) + ' 秒后重试', null); return; }
-  if (!r.ok) { _payShow('下单失败', '', String(d.error || r.status), null); return; }
+  if (!r.ok) { _payShow('下单失败', '', isAuthErr(d) ? AUTH_MSG : String(d.error || r.status), null); return; }
 
   const orderId = d.orderId, expiresAt = d.expires_at;
   const payable = ((d.payable_cents || d.amount_cents)/100).toFixed(2);

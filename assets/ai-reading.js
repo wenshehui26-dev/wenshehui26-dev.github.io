@@ -54,7 +54,7 @@
       let r = '';
       try { const a = new Uint8Array(24); crypto.getRandomValues(a); for (let i = 0; i < a.length; i++) r += ('0' + a[i].toString(16)).slice(-2); } catch (_) {}
       if (!r) { for (let i = 0; i < 48; i++) r += Math.floor(Math.random() * 16).toString(16); }
-      t = 'tk_' + r; memTok = t; lsSet('yzg_utk', t);
+      t = 'tk_' + r; lsSet('yzg_utk', t); t = lsGet('yzg_utk') || t; memTok = t;
     }
     return t;
   }
@@ -494,7 +494,7 @@
     const take = async () => {
       const r = await fetch(API + '/use-match', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId() }) });
       const d = await r.json().catch(() => ({}));
-      if (r.status === 403) return null;
+      if (r.status === 403 && d.error === 'insufficient_credits') return null;
       if (!r.ok || !d.grant) throw new Error('解锁失败（' + (d.error || r.status) + '）');
       return d.grant;
     };
