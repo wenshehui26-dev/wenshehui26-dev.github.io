@@ -91,7 +91,12 @@
       if (hostImg && pose === 'welcome') showFrame(0);
     },
     setPose(p) {
-      pose = p === 'reading' ? 'reading' : 'welcome';
+      const next = p === 'reading' ? 'reading' : 'welcome';
+      /* P1-1：同 pose 且口型在跑（定时器/音量 raf）直接返回，不清口型。
+         结果页 sync() 被 AI 卡插入等 DOM 变动反复触发时，旧版每次无条件
+         setPose('welcome') 把正在动的嘴杀掉且无人重启，点评后半句有声嘴不动。 */
+      if (next === pose && (this.timer || this.raf)) return;
+      pose = next;
       cancelAnimationFrame(this.raf); clearInterval(this.timer);
       this.raf = this.timer = 0; this.level = 0; this.frame = 0;
       showFrame(0);
@@ -764,12 +769,14 @@
 
   /* ---------- 排盘结果：点评配音 + 再看一次/返回 ---------- */
   if (result) {
+    let wasReady = false; // P1-1：setPose 只在 ready 首次跳变时做，后续 DOM 变动不碰口型
     const sync = () => {
       const ready = !result.hidden && !!result.querySelector('.pillars');
       // loading/失败时也保持结果版面，不把表单闪回来
       box.classList.toggle('is-result', !result.hidden && (ready || !!result.textContent.trim()));
-      if (!ready) return;
-      lip.setPose('welcome');
+      if (!ready) { wasReady = false; return; }
+      if (!wasReady) lip.setPose('welcome');
+      wasReady = true;
       const r = result.querySelector('.host-reaction');
       if (r && !r.dataset.spoken) {
         r.dataset.spoken = '1';
@@ -785,6 +792,11 @@
           + '<button type="button" data-result-act="back" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">返回首页</button>';
         result.appendChild(actions);
       }
+      /* P1-1 兜底重启：点评还在播但口型定时器已停（被任何路径清掉）时自动重启，
+         不等下一次 playing 事件。ended/pause/waiting 由 speaker 的 on* 处理停嘴，
+         这里用 paused/ended/readyState 守住，缓冲或已停时不误开嘴。 */
+      const a = speaker.audio;
+      if (a && !a.paused && !a.ended && a.readyState >= 3 && !lip.timer && !lip.raf) lip.startTimer(160);
     };
     new MutationObserver(sync).observe(result, { attributes: true, attributeFilter: ['hidden'], childList: true, subtree: true });
     result.addEventListener('click', e => {
