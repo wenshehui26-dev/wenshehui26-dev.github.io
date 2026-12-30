@@ -23,7 +23,7 @@
     { w: 'a', k: 'date', t: 'date', say: '好，那我们一起看。先从你开始——你是哪一天出生的？' },
     { w: 'a', k: 'time', t: 'time', say: '你出生的时辰，还记得吗？' },
     { w: 'a', k: 'gender', t: 'gender', say: '方便告诉我你的性别吗？不说也没关系。' },
-    { w: 'a', k: 'name', t: 'name', say: '我该怎么称呼你？', ph: '如何称呼你？（可不填）' },
+    { w: 'a', k: 'name', t: 'name', say: '我该怎么称呼你？', ph: '称呼（可不填）' },
     { w: 'b', k: 'date', t: 'date', say: '好，记下你了。那另一位呢——TA 是哪一天出生的？' },
     { w: 'b', k: 'time', t: 'time', say: 'TA 出生的时辰，知道吗？不确定也可以。' },
     { w: 'b', k: 'gender', t: 'gender', say: 'TA 的性别是？' },
@@ -186,6 +186,7 @@
           nx.setAttribute('aria-label', filled ? (last ? '开始合盘' : '继续') : '跳过称呼');
         };
         inp.addEventListener('input', paintNx);
+        inp._paintNx = paintNx;
         paintNx();
       }
       const go = () => {
@@ -318,7 +319,7 @@
     cancelChipTimers(); cancelIntroAuto();
     result.hidden = true; result.innerHTML = '';
     box.classList.remove('is-match-result');
-    form.querySelectorAll('input').forEach(i => { i.value = ''; });
+    form.querySelectorAll('input').forEach(i => { i.value = ''; if (i._paintNx) i._paintNx(); });
     form.querySelectorAll('.is-picked').forEach(c => c.classList.remove('is-picked'));
     if (VN()) VN().setPose('welcome'); // 合盘 start 恢复 pose
     const plan = VN() && VN().planFor ? VN().planFor('match', 'match') : null;

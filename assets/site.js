@@ -193,6 +193,10 @@ if (birthForm) birthForm.noValidate = true;
     submitBtn.setAttribute('aria-label', filled ? '查看我的命盘' : '跳过称呼，直接看命盘');
   };
   nameInput.addEventListener('input', paintNameBtn);
+  // 每轮打开弹窗 session-reset 会 form.reset() 清空称呼，但按钮文案不自动跟随，
+  // 上一轮填过称呼时「查看命盘」会残留（2026-12-30 森林真机截图）。reset 后重绘。
+  birthForm.addEventListener('reset', () => setTimeout(paintNameBtn, 0));
+  window.paintNameBtn = paintNameBtn;
   paintNameBtn();
 })();
 if (birthForm) birthForm.addEventListener('submit', async event => {
@@ -255,7 +259,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     data = j.data;
   } catch (e) {
     submitting = false;
-    if (submitBtn0) { submitBtn0.disabled = false; if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
+    if (submitBtn0) { submitBtn0.disabled = false; if (window.paintNameBtn) window.paintNameBtn(); else if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
     if (!alive()) return; // 已关弹窗/已重置：不回写
     if (window.VN) window.VN.setPose('welcome');
     result.innerHTML = '<p>' + escHtml(window.ChartFix ? ChartFix.errText(e) : '排盘服务暂时无法连接，请稍后再试。') + '</p>'
@@ -265,7 +269,7 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     return;
   }
   submitting = false;
-  if (submitBtn0) { submitBtn0.disabled = false; if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
+  if (submitBtn0) { submitBtn0.disabled = false; if (window.paintNameBtn) window.paintNameBtn(); else if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
   if (!alive()) return; // 在途期间关了弹窗：结果丢弃，不触发 AI 解读
   if (window.VN) window.VN.setPose('welcome');
   const bi = data.bazi_info;
@@ -454,6 +458,7 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
     current = i;
     advancing = false;
     updateDots();
+    if (window.paintNameBtn) window.paintNameBtn();
     if (window.VN) window.VN.setPose('welcome');
     document.dispatchEvent(new CustomEvent('birth:step', { detail: { index: i } }));
     return true;
