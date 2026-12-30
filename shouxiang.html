@@ -247,10 +247,12 @@ function _payShow(t,sub,tip,btn){document.getElementById('payTitle').textContent
 async function openPay(){
   _payStop();const token=++_payToken;
   document.getElementById('payOverlay').style.display='flex';
-  _payShow('正在生成订单…','','',null);
+  _payShow('正在生成订单…','已等待 0 秒','网络慢时请稍候，不要重复点击',null);
+  const _t0=Date.now();const _wait=setInterval(()=>{if(token===_payToken)document.getElementById('paySub').textContent='已等待 '+Math.floor((Date.now()-_t0)/1000)+' 秒'},1000);
   let r,d;
-  try{r=await fetch(API+'/create-order',{method:'POST',headers:authHeaders(),body:JSON.stringify({userId:getUserId(),product:'shouxiang'})});d=await r.json().catch(()=>({}));}
-  catch(e){if(token===_payToken)_payShow('网络错误','','请关闭后重试',null);return;}
+  try{for(let attempt=0;;attempt++){try{const _c=new AbortController();const _tm2=setTimeout(()=>_c.abort(),8000);r=await fetch(API+'/create-order',{method:'POST',headers:authHeaders(),body:JSON.stringify({userId:getUserId(),product:'shouxiang'}),signal:_c.signal});d=await r.json();clearTimeout(_tm2);break}catch(e){if(attempt>=1)throw e;if(token===_payToken)_payShow('网络慢，正在重试生成订单…','已等待 '+Math.floor((Date.now()-_t0)/1000)+' 秒','',null);}}}
+  catch(e){clearInterval(_wait);if(token===_payToken)_payShow('网络错误','','请关闭后重试',null);return;}
+  clearInterval(_wait);
   if(token!==_payToken)return;
   if(!r.ok){_payShow('下单失败','',isAuthErr(d)?AUTH_MSG:String(d.error||r.status),null);return;}
   const orderId=d.orderId,expiresAt=d.expires_at;

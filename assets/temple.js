@@ -28,9 +28,11 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   /* ---------- 状态 ---------- */
   /* 内联兜底可能在 temple.js 加载前已把用户送进提问页：接管时同步内部状态，
      否则 phase 仍是 intro，上香按钮会被 phase 守卫挡死 */
-  let phase = body.dataset.phase === 'ask' ? 'ask' : 'intro';   // intro → ask → incense → ready ⇄ charging → throwing → showing → (ready | done)
-  if (phase === 'ask') { el.intro.hidden = true; el.intro.style.display = 'none'; el.ask.hidden = false; }
-  let question = '';
+  let phase = ['ask','incense','ready'].includes(body.dataset.phase) ? body.dataset.phase : 'intro';
+  // intro → ask → incense → ready ⇄ charging → throwing → showing → (ready | done)
+  if (phase !== 'intro') { el.intro.hidden = true; el.intro.style.display = 'none'; }
+  if (phase === 'ask') el.ask.hidden = false;
+  let question = (el.input && el.input.value.trim()) || '';
   const results = [];    // 'sheng' | 'xiao' | 'yin'
   const setPhase = p => { phase = p; body.dataset.phase = p; render(); };
   const render = () => {
@@ -128,7 +130,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   });
 
   const paintDots = () => el.dots.forEach((d, i) => { d.className = results[i] || ''; d.title = results[i] ? { sheng: '圣筊', xiao: '笑筊', yin: '阴筊' }[results[i]] : ''; });
-  const setHint = mode => {
+  function setHint(mode) {
     if (mode === 'charging') { el.hintMain.textContent = '凝聚诚心中……'; el.hintSub.textContent = '放开即掷出'; }
     else {
       el.hintMain.textContent = '按住凝聚诚心，放开掷出';
@@ -136,6 +138,15 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     }
     el.fill.style.width = '0%'; el.ring.style.setProperty('--c', 0);
   };
+  /* 内联兜底接管:此时 render/setHint/results 均已定义 */
+  if (phase === 'incense' || phase === 'ready') {
+    el.ask.hidden = true; el.burner.classList.add('is-lit');
+    el.qpill.textContent = '「' + (question || '心中所问') + '」';
+    render();
+    if (phase === 'incense') setTimeout(() => { if (phase === 'incense') { setHint('ready'); setPhase('ready'); } }, 600);
+    else setHint('ready');
+  }
+  window.__templeReady = true;
 
   /* ---------- 按住凝聚 / 放开掷出 ---------- */
   const CHARGE_MS = 1600;
