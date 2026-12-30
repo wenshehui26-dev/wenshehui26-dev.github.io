@@ -1134,3 +1134,8 @@ body.sf-open { overflow: hidden; }
 }
 .fab-fortune{width:208px}
 .fab-meta{font-size:10px}
+
+/* 2026-12-30 性别步重叠修复：问题句打字时预留两行高，选项不被顶/不叠 */
+.dialog-step .dialog-say{min-height:2.7em;margin:0}
+.dialog-step .vn-chips{margin-top:2px;clear:both}
+.vn-echo{margin-bottom:2px}

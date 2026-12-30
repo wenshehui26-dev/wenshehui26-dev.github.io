@@ -182,20 +182,23 @@ async function readPalm() {
     if (hit) { renderReading(JSON.parse(hit)); return; }
   } catch (_) {}
   btn.disabled = true;
-
+  const _btnHtml = btn.innerHTML; btn.innerHTML = '✦ &nbsp;解读中，请稍候…';
+  document.getElementById('loading').style.display = 'block';
+  const _done = () => { btn.disabled = false; btn.innerHTML = _btnHtml; document.getElementById('loading').style.display = 'none'; };
   let grant = null;
   try {
-    const r = await fetch(API + '/use-shouxiang', { method:'POST', headers: authHeaders(), body: JSON.stringify({ userId: getUserId() }) });
+    const _ctl = new AbortController(); const _tm = setTimeout(() => _ctl.abort(), 20000);
+    const r = await fetch(API + '/use-shouxiang', { method:'POST', headers: authHeaders(), body: JSON.stringify({ userId: getUserId() }), signal: _ctl.signal }).finally(() => clearTimeout(_tm));
     if (r.status === 401 || r.status === 403) {
       const d = await r.json().catch(() => ({}));
-      btn.disabled = false;
+      _done();
       if (isAuthErr(d)) { showErr(AUTH_MSG); return; }
       openPay(); return;
     }
-    if (r.status === 429) { btn.disabled = false; showErr('今天的免费名额已用完，请明天再来'); return; }
+    if (r.status === 429) { _done(); showErr('今天的免费名额已用完，请明天再来'); return; }
     if (!r.ok) throw new Error('http ' + r.status);
     grant = (await r.json()).grant;
-  } catch (e) { btn.disabled = false; showErr('网络错误，请重试'); return; }
+  } catch (e) { _done(); showErr(e && e.name === 'AbortError' ? '网络太慢，已超时，请重试' : '网络错误，请重试'); return; }
 
   document.getElementById('loading').style.display = 'block';
   try {
@@ -224,7 +227,7 @@ async function readPalm() {
     await refund(grant);
     showErr('解读失败，本次次数已退还，请稍后重试（' + e.message + '）');
   }
-  btn.disabled = false;
+  _done();
 }
 </script>
 <div class="pay-overlay" id="payOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);z-index:99;align-items:center;justify-content:center">

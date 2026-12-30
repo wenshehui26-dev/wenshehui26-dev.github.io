@@ -54,7 +54,7 @@ const promoOverlay = document.getElementById('promo-overlay');
 // 深链直达服务页（#s-xxx，如从 /services/ 落地页点进来）时不弹首访掌纹弹窗：
 // 它 z-index 高于服务介绍层，会盖住介绍标题，用户以为点了没反应。
 // 这里只隐藏、不写 dismissed，回首页刷新仍可看到。
-if (promoOverlay && (safeStore.get('sessionStorage', 'promo-dismissed') || /^#s-[a-z]+$/.test(location.hash))) {
+if (promoOverlay && ((safeStore.get('localStorage', 'promo-dismissed') || safeStore.get('sessionStorage', 'promo-dismissed')) || /^#s-[a-z]+$/.test(location.hash))) {
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
@@ -138,7 +138,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-dismiss-promo]')) {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    safeStore.set('sessionStorage', 'promo-dismissed', 'true');
+    safeStore.set('localStorage', 'promo-dismissed', 'true'); safeStore.set('sessionStorage', 'promo-dismissed', 'true');
   }
   const trigger = event.target.closest('[data-open-birth]');
   if (trigger) openBirth();
@@ -157,7 +157,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    safeStore.set('sessionStorage', 'promo-dismissed', 'true');
+    safeStore.set('localStorage', 'promo-dismissed', 'true'); safeStore.set('sessionStorage', 'promo-dismissed', 'true');
     closeBirth();
   }
 });
