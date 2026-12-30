@@ -311,7 +311,13 @@
   });
 
   /* ---------- 开始 / 结束一次合盘会话 ---------- */
-  const start = () => {
+  const start = force => {
+    // 合盘排盘中/已有未查看结果时重开不重置（手动返回状态不丢，换人看点结果页按钮）
+    if (!force && (submitting || result.querySelector('.vm-score'))) {
+      result.hidden = false; box.classList.add('is-match-result');
+      introEl.hidden = true; if (skipBtn) skipBtn.style.removeProperty('display');
+      return;
+    }
     sessionGen += 1;
     data.a = {}; data.b = {};
     editing = false; advancing = false;
@@ -342,7 +348,7 @@
     }
   };
   const teardown = () => {
-    sessionGen += 1; // 在途合盘请求回写作废
+    if (!submitting) sessionGen += 1; // 合盘排盘中关弹窗不作废，回来结果还在
     cancelChipTimers(); cancelIntroAuto();
     if (VN()) { VN().stop(); VN().speaker.stop(); VN().setPose('welcome'); }
     introActive = false;
@@ -362,7 +368,7 @@
     start, show, submit: () => submit(),
     current: () => cur,
     data: () => JSON.parse(JSON.stringify(data)),
-    introActive: () => introActive
+    introActive: () => introActive, busy: () => submitting
   };
 
   /* ---------- 排盘（两次）+ 对照 ---------- */
@@ -484,7 +490,7 @@
     }
     submitting = true;
     const myGen = ++sessionGen;
-    const alive = () => myGen === sessionGen && overlay.classList.contains('open');
+    const alive = () => myGen === sessionGen; // 关弹窗不丢合盘结果
     if (VN()) VN().setPose('reading'); // reading 只在排盘等待
     box.classList.add('is-match-result');
     result.hidden = false;
@@ -495,7 +501,7 @@
       [A, B] = await Promise.all([fetchChart(data.a), fetchChart(data.b)]);
     } catch (err) {
       submitting = false;
-      if (!alive()) return; // 关弹窗/重开后在途请求不回写
+      if (!alive()) return;
       if (VN()) VN().setPose('welcome');
       result.innerHTML = '<p>' + esc(window.ChartFix ? ChartFix.errText(err) : '排盘服务暂时无法连接，请稍后再试。') + (err && err.message === 'invalid_date' ? '' : ' <small>（故障代码：' + esc(diag(err)) + '）</small>') + '</p>'
         + '<div class="vm-actions"><button type="button" class="vm-btn primary" data-vm-act="retry">再试一次</button>'
@@ -529,7 +535,7 @@
     if (!b) return;
     const act = b.dataset.vmAct;
     if (VN()) VN().speaker.stop();
-    if (act === 'again') start();
+    if (act === 'again') start(true);
     else if (act === 'retry') submit();
     else if (act === 'modify') {
       // 失败/结果后改单项：资料保留，改完点「改好了，重新合盘」直接重排，不必两人重填

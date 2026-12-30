@@ -20,7 +20,8 @@ const cardData = {
 function renderCards(id, items) {
   const target = document.getElementById(id);
   if (!target) return;
-  const lazy = id !== 'popular-cards'; target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20261227c25" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
+  const lazy = true; // 全部服务卡图 lazy，首屏带宽让给配音首句
+  target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20261227c25" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
 }
 
 renderCards('popular-cards', cardData.popular);
@@ -169,7 +170,7 @@ const escHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 let submitGen = 0;       // 关弹窗 / 重置时递增，在途请求回写前校验，过期结果直接丢弃
 let submitting = false;  // 防连点
 window.BirthSubmit = {
-  invalidate() { submitGen += 1; submitting = false; },
+  invalidate() { if (submitting) return; submitGen += 1; }, // 排盘中关弹窗不作废结果：回来横幅查看，状态不丢
   busy: () => submitting
 };
 /* 第5问提交零反馈修复（2026-12-27 森林真机：点「查看命盘」没下一步）。
@@ -225,11 +226,13 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     return;
   }
   submitting = true;
+  { const oldBar = document.getElementById('chart-ready-bar'); if (oldBar) oldBar.remove(); }
   const myGen = ++submitGen;
-  const alive = () => myGen === submitGen && birthIsOpen();
+  const alive = () => myGen === submitGen; // 弹窗被关也不丢结果：回来必展示（见下方重开）
   const submitBtn0 = submitBtnEarly;
   if (submitBtn0) { submitBtn0.disabled = true; submitBtn0.dataset.label = submitBtn0.textContent; submitBtn0.textContent = '正在排盘…'; }
   delete birthForm.dataset.editing;
+  window.__chartCtx = { birthTime: String(fd.get('birthTime') || ''), gender: String(fd.get('gender') || ''), situation: String(fd.get('situation') || ''), service: document.body.dataset.service || '' };
   if (window.VN) { window.VN.setPose('reading'); } // reading 只在排盘等待期
   document.dispatchEvent(new CustomEvent('birth:submit-start'));
   const timeKey = String(fd.get('birthTime') || '').slice(0, 2);
@@ -240,7 +243,9 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
   const result = document.getElementById('chart-result');
   if (window.VN && name) window.VN.setEcho(4, name); // 称呼回显
   result.hidden = false;
-  result.innerHTML = '<p>正在排盘…</p>';
+  const waitT0 = Date.now();
+  result.innerHTML = '<p>正在排盘… <span class="chart-wait-sec">已等待 0 秒</span></p><div class="chart-wait-bar"><i></i></div>';
+  const waitTick = setInterval(() => { const el = result.querySelector('.chart-wait-sec'); if (el) el.textContent = '已等待 ' + Math.round((Date.now() - waitT0) / 1000) + ' 秒'; }, 1000);
   const box0 = birthOverlay && birthOverlay.querySelector('.vn-textbox');
   if (box0) box0.classList.add('is-result');
   let data;
@@ -253,24 +258,28 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
       body: JSON.stringify({ year: y, month: m, day: d, hours: hourUnknown ? 12 : HOUR_OF[timeKey], minute: 0, sex: gender === '女性' ? 2 : 1 }),
       signal: ctrl ? ctrl.signal : undefined,
     });
-    if (abortTimer) clearTimeout(abortTimer);
     const j = await r.json();
+    if (abortTimer) clearTimeout(abortTimer);
     if (j.errcode !== 0) throw new Error(j.errmsg || 'bad_response');
     data = j.data;
   } catch (e) {
-    submitting = false;
+    clearInterval(waitTick);
+    if (myGen === submitGen) submitting = false;
     if (submitBtn0) { submitBtn0.disabled = false; if (window.paintNameBtn) window.paintNameBtn(); else if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
-    if (!alive()) return; // 已关弹窗/已重置：不回写
+    if (!alive()) return; // 已重置（新一轮）才丢弃
     if (window.VN) window.VN.setPose('welcome');
     result.innerHTML = '<p>' + escHtml(window.ChartFix ? ChartFix.errText(e) : '排盘服务暂时无法连接，请稍后再试。') + '</p>'
       + '<div class="vn-result-actions" style="display:flex;gap:8px;margin-top:12px">'
       + '<button type="button" data-solo-act="retry" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b;background:#e8b04b;color:#2a1a05;font-weight:700;cursor:pointer">再试一次</button>'
       + '<button type="button" data-solo-act="modify" style="flex:1;min-height:42px;border-radius:999px;border:1px solid #e8b04b66;background:transparent;color:#f0c775;cursor:pointer">修改资料</button></div>';
+    result.hidden = false;
+    if (!birthIsOpen()) showToast('排盘没成功，点开命盘可重试');
     return;
   }
-  submitting = false;
+  clearInterval(waitTick);
+  if (myGen === submitGen) submitting = false;
   if (submitBtn0) { submitBtn0.disabled = false; if (window.paintNameBtn) window.paintNameBtn(); else if (submitBtn0.dataset.label) submitBtn0.textContent = submitBtn0.dataset.label; }
-  if (!alive()) return; // 在途期间关了弹窗：结果丢弃，不触发 AI 解读
+  if (!alive()) return; // 已重置（新一轮）才丢弃
   if (window.VN) window.VN.setPose('welcome');
   const bi = data.bazi_info;
   const geju = (window.ChartFix && ChartFix.geju(bi.daymaster, bi.bazi[1])) || data.base_info.zhengge;
@@ -296,8 +305,31 @@ if (birthForm) birthForm.addEventListener('submit', async event => {
     ? `<p><strong>起运：</strong>${escHtml(data.base_info.qiyun)}</p><p><strong>大运：</strong>${data.dayun_info.big.map((gz, i) => `${Math.floor(data.dayun_info.big_start_age[i])}岁 ${escHtml(gz)}`).join(' · ')}</p>`
     : '<p>未选择性别，大运不显示。</p>';
   result.innerHTML = `${hostLine ? `<p class="dialog-say host-reaction"${hostVoice}>${escHtml(hostLine)}</p>` : ''}<span class="eyebrow">易知阁排盘</span><h3>${name ? escHtml(name) + '，' : ''}你的八字</h3><div class="pillars">${pillars}</div><p><strong>日主：</strong>${escHtml(bi.daymaster)}（${escHtml(bi.na_yin[2])}）　<strong>格局：</strong>${escHtml(geju)}</p><p><strong>空亡：</strong>${escHtml(bi.kw)}　<strong>日柱十二运：</strong>${escHtml(bi.day_cs[2])}</p>${dayun}${nodeText ? `<p class="chart-note">${escHtml(nodeText)}</p>` : ''}<small class="result-disclaimer">排盘由易知阁计算，仅供自我探索参考，不构成专业建议。</small>`;
+  result.hidden = false;
+  { const bx = birthOverlay && birthOverlay.querySelector('.vn-textbox'); if (bx) bx.classList.add('is-result'); }
   const dialog = document.querySelector('.birth-dialog');
   if (dialog) dialog.scrollTo({ top: dialog.scrollHeight, behavior: 'smooth' });
+  // 用户排盘中手动返回首页：不强行重开弹窗，结果缓存 + 首页横幅点开查看，状态不丢
+  try { sessionStorage.setItem('chart-result-cache', result.innerHTML); } catch (e) {}
+  if (!birthIsOpen()) {
+    let bar = document.getElementById('chart-ready-bar');
+    if (!bar) {
+      bar = document.createElement('button'); bar.id = 'chart-ready-bar'; bar.type = 'button';
+      bar.textContent = '命盘已排好，点开查看 →';
+      bar.style.cssText = 'position:fixed;left:50%;bottom:calc(176px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:60;padding:12px 22px;border-radius:999px;border:1px solid #ffd230;background:linear-gradient(145deg,#2b1245,#12071f);color:#ffd230;font-size:15px;font-weight:700;box-shadow:0 12px 28px #000a;cursor:pointer';
+      bar.addEventListener('click', () => {
+        bar.remove();
+        window.__keepChartResult = Date.now() + 3000;
+        openBirth();
+        const r = document.getElementById('chart-result');
+        const box = birthOverlay && birthOverlay.querySelector('.vn-textbox');
+        if (box) box.classList.add('is-result');
+        window.__chartP = null; // 防 ai-reading observer 二次 run 重复扣额度
+        if (r) { r.hidden = false; if (!r.querySelector('.pillars')) { try { r.innerHTML = sessionStorage.getItem('chart-result-cache') || r.innerHTML; } catch (e) {} } }
+      });
+      document.body.appendChild(bar);
+    }
+  }
 });
 
 // 排盘失败：重试（同资料）/ 修改资料（保留已填，改完可直接重新排盘）

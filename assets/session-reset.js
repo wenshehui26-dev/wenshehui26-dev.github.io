@@ -16,6 +16,7 @@
 
   /* plan: {introSeq:[1,3,4]} 播开场；plan 为 null 或 introSeq 为 null 直达第一问 */
   const reset = plan => {
+    if (window.BirthSubmit && window.BirthSubmit.busy()) return; // 排盘中重开不重置，结果回来直接看
     if (window.BirthSubmit) window.BirthSubmit.invalidate();
     if (window.VN) { window.VN.cancelPending(); window.VN.speaker.stop(); window.VN.stop(); window.VN.setPose('welcome'); }
     // 1) 结果
@@ -71,6 +72,8 @@
   new MutationObserver(records => {
     const isOpen = overlay.classList.contains('open');
     const justOpened = isOpen && records.some(r => !/(^|\s)open(\s|$)/.test(r.oldValue || ''));
+    // 排盘结果回来重开弹窗时不重置（2026-12-30：结果被清=跳回首页没结果）
+    if (justOpened && window.__keepChartResult && Date.now() < window.__keepChartResult) { window.__keepChartResult = 0; preparedAt = Date.now(); return; }
     if (justOpened && Date.now() - preparedAt > 1000) prepare(null);
   }).observe(overlay, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
 

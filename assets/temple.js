@@ -1,4 +1,4 @@
-document.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault()});
 /* 掷筊：入庙 → 上香请示 → 按住凝聚、放开掷出月杯 → 共三次，给出结果
    判定：一平一凸=圣筊；两个都是平面=笑筊；两个都是凸面=阴筊（每个月杯各 50% 随机）
    测试：地址加 ?fast=1 可跳过所有动画和等待 */
@@ -39,7 +39,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     el.ask.hidden = phase !== 'ask';
     const playing = ['incense', 'ready', 'charging', 'throwing', 'showing', 'done'].includes(phase);
     el.status.hidden = !playing; el.qpill.hidden = !playing;
-    el.hint.hidden = !['ready', 'charging'].includes(phase);
+    el.hint.hidden = !['incense', 'ready', 'charging'].includes(phase);
     el.result.hidden = !['showing', 'done'].includes(phase);
     if (el.credit) el.credit.hidden = phase !== 'intro';
   };
@@ -123,6 +123,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     results.length = 0; paintDots();
     sound.bell(760, .2);
     el.burner.classList.add('is-lit');
+    el.hintMain.textContent = '上香请示中……'; el.hintSub.textContent = '稍等片刻，马上可以掷筊';
     setPhase('incense');
     await wait(1500);
     setHint('ready');
@@ -210,7 +211,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
       const a = m.animate(kf, { duration: dur, delay: i * 80, easing: 'cubic-bezier(.25,.6,.4,1)', fill: 'forwards' });
       setTimeout(() => sound.clack(.55), dur * .82 + i * 80);
       setTimeout(() => sound.clack(.28), dur * .92 + i * 80);
-      return a.finished.then(() => { m.style.transform = final; m.style.opacity = 1; a.cancel(); }).catch(() => {});
+      return a.finished.then(() => { m.style.transform = T(fx, fy, rz, bits[i] ? 180 : 0, 1); m.style.opacity = 1; }).catch(() => { m.style.transform = T(fx, fy, rz, bits[i] ? 180 : 0, 1); m.style.opacity = 1; });
     });
     await Promise.all(anims);
     if (navigator.vibrate) navigator.vibrate(18);
@@ -233,8 +234,9 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   let verdictText = '';
 
+  const persist = () => { try { sessionStorage.setItem('temple-state', JSON.stringify({ question, results })); } catch (e) {} };
   async function showResult(kind) {
-    results.push(kind); paintDots();
+    results.push(kind); paintDots(); persist();
     if (kind === 'sheng') sound.bell(988, .2);
     if (results.length < 3) {
       el.result.innerHTML = `<strong>${COPY[kind][0]}</strong><small>${COPY[kind][1]}</small>`;
@@ -245,6 +247,7 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
     }
     const n = results.filter(r => r === 'sheng').length;
     const [t, note] = VERDICT[n];
+    try { sessionStorage.removeItem('temple-state'); } catch (e) {}
     verdictText = `${question ? '「' + question + '」' : '心中所问'} → ${t}`;
     el.result.innerHTML = `<strong>${t}</strong><small>${note}</small>`
       + `<div class="tp-actions"><button class="tp-btn ghost" type="button" data-act="again">再问一个问题</button><button class="tp-btn ghost" type="button" data-act="share">分享结果</button></div>`
@@ -278,5 +281,17 @@ document.addEventListener('contextmenu',e=>e.preventDefault());
   $('close-help').addEventListener('click', () => help.classList.remove('open'));
   help.addEventListener('click', e => { if (e.target === help) help.classList.remove('open'); });
 
+  // 手动返回后再进掷筊：恢复未走完的三掷状态（问题+已掷结果），不从头来
+  try {
+    const saved = JSON.parse(sessionStorage.getItem('temple-state') || 'null');
+    if (saved && saved.results && saved.results.length && saved.results.length < 3 && phase !== 'done') {
+      question = saved.question || '';
+      results.push(...saved.results); paintDots();
+      el.intro.hidden = true; el.intro.style.display = 'none';
+      el.burner.classList.add('is-lit');
+      el.qpill.textContent = '「' + (question || '心中所问') + '」';
+      setHint('ready'); setPhase('ready');
+    }
+  } catch (e) {}
   render();
 })();

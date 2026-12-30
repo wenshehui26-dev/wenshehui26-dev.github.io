@@ -403,12 +403,13 @@
   if (!result || !form) return;
   let seq = 0;
   const ctxNow = () => {
-    const v = (form.elements.birthTime && form.elements.birthTime.value) || '';
-    const g = (form.elements.gender && form.elements.gender.value) || '';
+    const snap = window.__chartCtx || {};
+    const v = snap.birthTime || (form.elements.birthTime && form.elements.birthTime.value) || '';
+    const g = snap.gender || (form.elements.gender && form.elements.gender.value) || '';
     // 处境答案只读表单变量（页面内存），不写 localStorage/sessionStorage；分组与 service-frame.js 的 SITUATION 一致
-    const svcKey = document.body.dataset.service || '';
+    const svcKey = snap.service || document.body.dataset.service || '';
     const situationGroup = ['heart', 'timing'].includes(svcKey) ? 'heart' : ['career', 'path', 'wealth'].includes(svcKey) ? 'work' : 'concern';
-    const situation = (form.elements.situation && form.elements.situation.value) || '';
+    const situation = snap.situation || (form.elements.situation && form.elements.situation.value) || '';
     return { hourUnknown: !HOURS.includes(String(v).slice(0, 2)), hasGender: g === '男性' || g === '女性', gender: g, situation, situationGroup };
   };
 

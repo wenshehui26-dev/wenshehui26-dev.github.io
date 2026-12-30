@@ -88,3 +88,5 @@ body.svc-open { overflow: hidden; }
 .svc-art::after{background:linear-gradient(180deg,transparent 62%,rgba(16,24,40,.72) 88%,#101828 100%)}
 .svc-body,.svc-foot{background:#101828}
 .svc-glyph{font-size:48px;right:14px;bottom:8px;opacity:.5}
+
+.svc-glyph{opacity:.28!important;font-size:40px!important}
