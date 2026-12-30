@@ -24,3 +24,39 @@ html{scroll-padding-top:112px}
 /* 2026-12-21 promo touch targets */
 .promo-actions button{min-height:48px;padding:0 22px;font-size:14px;touch-action:manipulation}
 .promo-cta{min-height:52px;touch-action:manipulation}
+
+/* 2026-12-30 三张大图全视差 + 今日运势盒子暗黑女王风（森林指出） */
+.parallax.featured-card{transform:none!important;background:#140826}
+.parallax .bg-soft img{filter:blur(16px) brightness(.5) saturate(1.2);transform:scale(1.18)}
+.parallax .fg-feather img{-webkit-mask-image:radial-gradient(ellipse 88% 82% at 50% 42%,#000 62%,transparent 98%);mask-image:radial-gradient(ellipse 88% 82% at 50% 42%,#000 62%,transparent 98%)}
+.fab-fortune{height:44px;padding:0 16px 0 13px;gap:7px;border:1px solid #c98a2e99;border-radius:999px;background:linear-gradient(145deg,#2b1245f2,#12071ff5 70%);color:#f0c775;font-size:13px;font-weight:700;letter-spacing:.08em;box-shadow:0 12px 28px #000000b3,0 0 0 1px #ffffff14 inset,0 0 18px #7b2d8b55;animation:none}
+.fab-fortune:hover{filter:brightness(1.12)}
+.fab-fortune:active{transform:scale(.96)}
+.fab-ico{color:#ff5a63;font-size:13px;text-shadow:0 0 8px #e5484dcc}
+
+/* 今日状态盒子（2026-12-30 真·今日内容，每日按干支变） */
+.fab-fortune{flex-direction:column;align-items:flex-start;height:auto;width:222px;box-sizing:border-box;padding:10px 13px 9px;gap:3px;border-radius:16px;text-decoration:none}
+.fab-head{display:flex;align-items:center;gap:6px;white-space:nowrap}
+.fab-head svg{width:17px;height:17px;flex:none}
+.fab-head b{font-size:13px;letter-spacing:.06em;flex:none}
+.fab-head small{color:#ffffff99;font-size:10px;letter-spacing:0}
+.fab-line{color:#f5e9d0;font-size:12px;line-height:1.45;font-weight:600}
+.fab-meta{color:#ffffffb3;font-size:11px;line-height:1.4}
+.fab-meta i{color:#f0c775;font-style:normal;font-weight:700}
+
+/* 今日盒子收缩（2026-12-30 独立审查FAIL修：遮挡卡片标题/下滑不收缩/箭头孤行） */
+.fab-fortune{width:204px;padding:8px 11px 7px;gap:2px}
+.fab-line{font-size:11.5px;line-height:1.4}
+.fab-meta{font-size:10.5px;line-height:1.35;white-space:nowrap}
+.fab-meta i{white-space:nowrap}
+.fab-wrap.is-compact .fab-fortune{width:auto;padding:7px 12px}
+.fab-wrap.is-compact .fab-line,.fab-wrap.is-compact .fab-meta{display:none}
+
+/* 首屏标题可读（2026-12-30 复审FAIL修A：缩卡高+抬文案+盒子再收窄） */
+@media (max-width:699px){
+  .featured-card{height:505px}
+  .parallax .feature-copy{bottom:148px;padding-right:16px}
+  .parallax .feature-copy h2{font-size:24px}
+}
+.fab-fortune{width:208px}
+.fab-meta{font-size:10px}

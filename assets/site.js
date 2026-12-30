@@ -179,6 +179,22 @@ window.BirthSubmit = {
    修：关原生校验（校验全走这里并给可见反馈）；日期为空先从年月日下拉恢复；
    仍无效回第一问并明确提示；称呼可空照常提交。 */
 if (birthForm) birthForm.noValidate = true;
+/* 称呼可跳过（2026-12-30 森林录屏：按钮只写「查看命盘」像必须填）。
+   空称呼按钮明说可跳过，填了才变「查看命盘」；八板块共用此表单，一处改全覆盖。 */
+(function () {
+  if (!birthForm) return;
+  const nameInput = birthForm.elements.namedItem('displayName');
+  const submitBtn = birthForm.querySelector('button[type="submit"]');
+  if (!nameInput || !submitBtn) return;
+  const paintNameBtn = () => {
+    if (submitBtn.disabled) return; // 排盘中「正在排盘…」不被覆盖
+    const filled = !!nameInput.value.trim();
+    submitBtn.textContent = filled ? '查看命盘 →' : '跳过，直接看命盘 →';
+    submitBtn.setAttribute('aria-label', filled ? '查看我的命盘' : '跳过称呼，直接看命盘');
+  };
+  nameInput.addEventListener('input', paintNameBtn);
+  paintNameBtn();
+})();
 if (birthForm) birthForm.addEventListener('submit', async event => {
   event.preventDefault();
   const submitBtnEarly = birthForm.querySelector('button[type="submit"]');

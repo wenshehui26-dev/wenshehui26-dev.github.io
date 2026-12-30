@@ -19,21 +19,21 @@
   <meta property="og:image:height" content="1280">
   <meta name="twitter:card" content="summary_large_image">
   <style>html{background:#101828}body{background:#101828;margin:0}</style>
-  <link rel="stylesheet" href="./assets/bundle.css?v=b7">
+  <link rel="stylesheet" href="./assets/bundle.css?v=b8">
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q1" type="image/webp" fetchpriority="high">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c27" defer></script>
+  <script src="./assets/site.js?v=c28" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
   <script src="./assets/service-frame.js?v=s13" defer></script>
   <script src="./assets/result-modules.js?v=r7" defer></script>
 <script src="./assets/ai-reading.js?v=a4" defer></script>
   <script src="./assets/vn-enhance.js?v=m38" defer></script>
-  <script src="./assets/queen25d.js?v=q5" defer></script>
+  <script src="./assets/queen25d.js?v=q6" defer></script>
   <!-- vn-clips.js 旧循环视频已退役（旧形象与配音口型不同步），改用新形象静态图+口型帧（vn-enhance.js lip）；文件保留备查 -->
   <!-- <script src="./assets/vn-clips.js?v=m4" defer></script> -->
-  <script src="./assets/vn-match.js?v=m17" defer></script>
-  <script src="./assets/home-frame.js?v=h2" defer></script>
+  <script src="./assets/vn-match.js?v=m18" defer></script>
+  <script src="./assets/home-frame.js?v=h3" defer></script>
   <script src="./assets/search-frame.js?v=q1" defer></script>
   <script src="./assets/session-reset.js?v=x3" defer></script>
   <script src="./assets/date-select.js?v=d1" defer></script>
@@ -60,8 +60,18 @@
   <div class="layer dust"><canvas id="dust"></canvas></div>
   <div class="text"><span class="card-kicker">01 / 八字命盘</span><span class="feature-symbol">八字</span><div class="feature-copy"><span>命盘解析</span><h2>你的天赋，<br>藏在出生的时刻</h2><p>以八字与五行为线索，展开专属于你的解读。</p></div></div>
 </article>
-          <article class="featured-card featured-two has-photo" style="--photo:url('/assets/cards/hero-love.webp?v=20261227q6')"><div class="moon-art"><i></i><b></b><span>乙</span></div><span class="card-kicker">02 / 爱情与时机</span><div class="feature-copy"><span>感情与人生节奏</span><h2>在关系里，<br>看见真实的自己</h2><p>探索情感模式与相遇的时机。</p></div></article>
-          <article class="featured-card featured-three has-photo" style="--photo:url('/assets/cards/hero-balance.webp?v=20261227q6')"><div class="star-map"><i>✦</i><b>木</b><em>水</em><span>火</span><small>金</small></div><span class="card-kicker">03 / 五行平衡</span><div class="feature-copy"><span>五行平衡</span><h2>找到你的<br>内在力量</h2><p>理解优势，也看见可以调整的方向。</p></div></article>
+          <article class="featured-card featured-two parallax">
+  <div class="layer bg bg-soft"><img src="/assets/cards/hero-love.webp?v=20261227q6" alt=""></div>
+  <div class="layer fg fg-feather"><img src="/assets/cards/hero-love.webp?v=20261227q6" alt="暗黑女王"></div>
+  <div class="layer dust"><canvas></canvas></div>
+  <div class="text"><span class="card-kicker">02 / 爱情与时机</span><div class="feature-copy"><span>感情与人生节奏</span><h2>在关系里，<br>看见真实的自己</h2><p>探索情感模式与相遇的时机。</p></div></div>
+</article>
+          <article class="featured-card featured-three parallax">
+  <div class="layer bg bg-soft"><img src="/assets/cards/hero-balance.webp?v=20261227q6" alt=""></div>
+  <div class="layer fg fg-feather"><img src="/assets/cards/hero-balance.webp?v=20261227q6" alt="暗黑女王"></div>
+  <div class="layer dust"><canvas></canvas></div>
+  <div class="text"><span class="card-kicker">03 / 五行平衡</span><div class="feature-copy"><span>五行平衡</span><h2>找到你的<br>内在力量</h2><p>理解优势，也看见可以调整的方向。</p></div></div>
+</article>
         </div>
         <div class="hero-dots" aria-hidden="true"><i class="selected"></i><i></i><i></i><span>01 <b>/</b> 10</span></div>
       </section>
@@ -175,8 +185,8 @@
         </div>
         <div class="dialog-step" data-step="4" hidden>
           <p class="dialog-say vn-say" data-voice-key="name" data-voice="/assets/voice/q-3.mp3?v=20261229v2">最后一步了。我该怎么称呼你？</p>
-          <div class="vn-input"><input name="displayName" type="text" autocomplete="off" placeholder="如何称呼你？" maxlength="20"></div>
-          <button class="vn-next vn-next-text" type="submit" aria-label="查看我的命盘">查看命盘 →</button>
+          <div class="vn-input"><input name="displayName" type="text" autocomplete="off" placeholder="如何称呼你？（可不填）" maxlength="20"></div>
+          <button class="vn-next vn-next-text" type="submit" aria-label="跳过称呼，直接看命盘">跳过，直接看命盘 →</button>
         </div>
       </form>
       <p class="privacy-hint">出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项不写入浏览器存储，刷新即清除；付费深批结果保存在服务器365天、可随时删除。合盘除外。</p>

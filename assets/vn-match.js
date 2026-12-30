@@ -175,7 +175,19 @@
       if (s.t === 'date') { inp.type = 'date'; inp.required = true; inp.max = today; }
       else { inp.type = 'text'; inp.maxLength = 20; inp.placeholder = s.ph || ''; }
       wrap.appendChild(inp); st.appendChild(wrap);
-      const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'vn-next'; nx.setAttribute('aria-label', '继续'); nx.textContent = s.t === 'name' ? (i === STEPS.length - 1 ? '开始合盘 →' : '继续 →') : '→'; if (s.t === 'name') nx.classList.add('vn-next-text');
+      const nx = document.createElement('button'); nx.type = 'button'; nx.className = 'vn-next'; nx.setAttribute('aria-label', '继续'); nx.textContent = '→';
+      if (s.t === 'name') {
+        // 称呼可跳过（2026-12-30）：空着明说跳过，填了才变继续/开始合盘
+        nx.classList.add('vn-next-text');
+        const last = i === STEPS.length - 1;
+        const paintNx = () => {
+          const filled = !!inp.value.trim();
+          nx.textContent = filled ? (last ? '开始合盘 →' : '继续 →') : (last ? '跳过，直接合盘 →' : '跳过，继续 →');
+          nx.setAttribute('aria-label', filled ? (last ? '开始合盘' : '继续') : '跳过称呼');
+        };
+        inp.addEventListener('input', paintNx);
+        paintNx();
+      }
       const go = () => {
         if (advancing || cur !== i) return;
         if (s.t === 'date') {
