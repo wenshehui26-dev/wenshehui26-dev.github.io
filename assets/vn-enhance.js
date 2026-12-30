@@ -172,47 +172,102 @@
      3. 不静默放弃：等 blob/等出声期间显示「声音加载中…」，最长等 25 秒，
         超时跳过并 console.warn 记录；自动播放被拒等下一次点按补播。
      4. 口型只随 playing~ended/waiting/pause，不预热、不 muted。 */
+  /* P1-2(2026-12-30) 三档优先级，治慢网早点首句「声音加载中」3.88 秒：
+     旧层首页空闲预加载 53 句 1.36MB 与首句同抢带宽，当前句只能插队到队首，
+     抢不回已在飞的 4 路。新层：
+     1. 当前句(priority)到场即中止全部在飞的低档下载(被中止的回队重下)，
+        独占带宽下完本句；不占并发名额、不排队。
+     2. 板块预载(near，点击/开场/播中后三句)并发上限 4，当前句在飞时不启动新路。
+     3. 首页空闲预加载(idle)单并发、延后到 load 后空闲才起、用户进板块即暂停
+        并中止在飞那路让路，关弹窗恢复；省流/2G 不预加载。
+     4. 开场只播 [1,3] 句，intro-0/2/4 与 svc-*-intro-4 共 10 句从不播放，
+        移出预加载(53→43 句)；排序按播序，八字首句最先缓存。 */
   const blobCache = new Map();   // src -> blobURL
   const blobJobs = new Map();    // src -> Promise<blobURL|null>
-  const fetchQueue = [];
-  let fetchActive = 0; const FETCH_MAX = 4;
-  const pumpFetch = () => {
-    while (fetchActive < FETCH_MAX && fetchQueue.length) {
-    const job = fetchQueue.shift();
-    fetchActive += 1;
+  const jobBySrc = new Map();    // src -> job(未完成)
+  const fetchQueue = [];         // 待启动 job，按档位排序: priority < near < idle
+  const activeJobs = new Set();  // 在飞 job
+  const TIER = { priority: 0, near: 1, idle: 2 };
+  let idlePaused = false;        // 用户在板块内: 空闲预加载暂停让路
+  const enqueue = job => {
+    const i = fetchQueue.findIndex(j => TIER[j.tier] > TIER[job.tier]);
+    if (i < 0) fetchQueue.push(job); else fetchQueue.splice(i, 0, job);
+  };
+  const startJob = job => {
+    job.state = 'active'; job.preempted = false;
+    activeJobs.add(job);
     const ctrl = ('AbortController' in window) ? new AbortController() : null;
+    job.ctrl = ctrl;
     const kill = ctrl ? setTimeout(() => ctrl.abort(), 12000) : null;
-    fetch(job.src, ctrl ? { signal: ctrl.signal } : undefined)
+    const fopts = { priority: job.tier === 'priority' ? 'high' : job.tier === 'idle' ? 'low' : 'auto' };
+    if (ctrl) fopts.signal = ctrl.signal;
+    fetch(job.src, fopts) // HTTP/2 优先级: 当前句压过图片/预加载, 空闲预加载垫底(不支持的浏览器忽略)
       .then(r => { if (!r.ok) throw new Error('http ' + r.status); return r.blob(); })
-      .then(b => { const url = URL.createObjectURL(b); blobCache.set(job.src, url); job.resolve(url); })
-      .catch(() => job.resolve(null))
-      .finally(() => { if (kill) clearTimeout(kill); fetchActive -= 1; pumpFetch(); });
+      .then(b => { const url = URL.createObjectURL(b); blobCache.set(job.src, url); jobBySrc.delete(job.src); job.resolve(url); })
+      .catch(() => {
+        if (job.preempted) { job.state = 'queued'; enqueue(job); } // 被当前句/进板块抢占: 回队稍后重下，不算失败
+        else { jobBySrc.delete(job.src); job.resolve(null); }      // 真失败/12秒超时: 退回直链且可重试
+      })
+      .finally(() => { if (kill) clearTimeout(kill); activeJobs.delete(job); pumpFetch(); });
+  };
+  const pumpFetch = () => {
+    let nearActive = 0, idleActive = 0, priActive = 0;
+    activeJobs.forEach(j => { if (j.tier === 'priority') priActive += 1; else if (j.tier === 'near') nearActive += 1; else idleActive += 1; });
+    for (let i = 0; i < fetchQueue.length;) {
+      const job = fetchQueue[i];
+      const canStart = job.tier === 'priority'
+        || (job.tier === 'near' && !priActive && nearActive < 4)
+        || (job.tier === 'idle' && !idlePaused && !priActive && !nearActive && !idleActive
+            && !fetchQueue.some(j => j.tier !== 'idle'));
+      if (!canStart) { i += 1; continue; }
+      fetchQueue.splice(i, 1);
+      if (job.tier === 'priority') priActive += 1; else if (job.tier === 'near') nearActive += 1; else idleActive += 1;
+      startJob(job);
     }
   };
-  const fetchVoice = (src, priority) => {
+  /* 中止在飞的低档下载让路(回队重下)。keepSrc: 当前句本身已在飞则保留它独占。 */
+  const preemptActive = (tiers, keepSrc) => {
+    activeJobs.forEach(job => {
+      if (job.src !== keepSrc && tiers.includes(job.tier) && job.ctrl) {
+        job.preempted = true; job.ctrl.abort();
+      }
+    });
+  };
+  const fetchVoice = (src, priority, tier) => {
     if (!src) return Promise.resolve(null);
     if (blobCache.has(src)) return Promise.resolve(blobCache.get(src));
-    if (blobJobs.has(src)) {
-      if (priority) { // 当前句插队到队首
-        const i = fetchQueue.findIndex(j => j.src === src);
-        if (i > 0) fetchQueue.unshift(fetchQueue.splice(i, 1)[0]);
-      }
-      return blobJobs.get(src);
+    const want = priority ? 'priority' : (tier || 'near');
+    let job = jobBySrc.get(src);
+    if (!job) {
+      job = { src, tier: want, state: 'queued', ctrl: null, preempted: false, resolve: null };
+      const p = new Promise(resolve => { job.resolve = resolve; });
+      jobBySrc.set(src, job);
+      blobJobs.set(src, p);
+      p.then(url => { if (!url) blobJobs.delete(src); }); // 失败可重试
+      enqueue(job);
+    } else if (TIER[want] < TIER[job.tier]) {
+      job.tier = want; // 已排队/在飞的低档任务升档
+      if (job.state === 'queued') { fetchQueue.splice(fetchQueue.indexOf(job), 1); enqueue(job); }
     }
-    const p = new Promise(resolve => {
-      const job = { src, resolve };
-      if (priority) fetchQueue.unshift(job); else fetchQueue.push(job);
-    });
-    blobJobs.set(src, p);
-    p.then(url => { if (!url) blobJobs.delete(src); }); // 失败可重试
+    if (want === 'priority') preemptActive(['near', 'idle'], src); // 当前句独占带宽
     pumpFetch();
-    return p;
+    return blobJobs.get(src);
   };
-  const preloadVoices = list => { (list || []).forEach(src => fetchVoice(src, false)); };
-  /* 首页空闲预加载全部53句(压缩后共1.36MB),开板块不再等声音 */
-  const ALL_VOICES = ["intro-0.mp3", "intro-1.mp3", "intro-2.mp3", "intro-3.mp3", "intro-4.mp3", "match-0.mp3", "match-1.mp3", "match-2.mp3", "match-3.mp3", "match-4.mp3", "match-5.mp3", "match-6.mp3", "match-7.mp3", "q-0.mp3", "q-1.mp3", "q-2.mp3", "q-3.mp3", "q-situation-concern.mp3", "q-situation-heart.mp3", "q-situation-work.mp3", "reaction-土.mp3", "reaction-木.mp3", "reaction-水.mp3", "reaction-火.mp3", "reaction-金.mp3", "svc-balance-ask.mp3", "svc-balance-intro-1.mp3", "svc-balance-intro-3.mp3", "svc-balance-intro-4.mp3", "svc-career-ask.mp3", "svc-career-intro-1.mp3", "svc-career-intro-3.mp3", "svc-career-intro-4.mp3", "svc-heart-ask.mp3", "svc-heart-intro-1.mp3", "svc-heart-intro-3.mp3", "svc-heart-intro-4.mp3", "svc-path-ask.mp3", "svc-path-intro-1.mp3", "svc-path-intro-3.mp3", "svc-path-intro-4.mp3", "svc-timing-ask.mp3", "svc-timing-intro-1.mp3", "svc-timing-intro-3.mp3", "svc-timing-intro-4.mp3", "svc-wealth-ask.mp3", "svc-wealth-intro-1.mp3", "svc-wealth-intro-3.mp3", "svc-wealth-intro-4.mp3", "svc-year-ask.mp3", "svc-year-intro-1.mp3", "svc-year-intro-3.mp3", "svc-year-intro-4.mp3"].map(n => '/assets/voice/' + encodeURI(n) + '?v=20261229v2');
-  const idlePreload = () => preloadVoices(ALL_VOICES);
-  if ('requestIdleCallback' in window) requestIdleCallback(idlePreload, { timeout: 2500 }); else setTimeout(idlePreload, 1200);
+  const preloadVoices = (list, tier) => { (list || []).forEach(src => fetchVoice(src, false, tier)); };
+  /* 首页空闲预加载实际会播的 43 句(约1.17MB)，按播序排: 八字首句最先缓存 */
+  const ALL_VOICES = ["intro-1.mp3", "intro-3.mp3", "q-0.mp3", "q-1.mp3", "q-2.mp3", "q-3.mp3", "q-situation-concern.mp3", "q-situation-heart.mp3", "q-situation-work.mp3", "reaction-金.mp3", "reaction-木.mp3", "reaction-水.mp3", "reaction-火.mp3", "reaction-土.mp3", "svc-career-intro-1.mp3", "svc-career-intro-3.mp3", "svc-career-ask.mp3", "svc-year-intro-1.mp3", "svc-year-intro-3.mp3", "svc-year-ask.mp3", "svc-heart-intro-1.mp3", "svc-heart-intro-3.mp3", "svc-heart-ask.mp3", "svc-timing-intro-1.mp3", "svc-timing-intro-3.mp3", "svc-timing-ask.mp3", "svc-wealth-intro-1.mp3", "svc-wealth-intro-3.mp3", "svc-wealth-ask.mp3", "svc-path-intro-1.mp3", "svc-path-intro-3.mp3", "svc-path-ask.mp3", "svc-balance-intro-1.mp3", "svc-balance-intro-3.mp3", "svc-balance-ask.mp3", "match-0.mp3", "match-1.mp3", "match-2.mp3", "match-3.mp3", "match-4.mp3", "match-5.mp3", "match-6.mp3", "match-7.mp3"].map(n => '/assets/voice/' + encodeURI(n) + '?v=20261229v2');
+  const idlePreload = () => preloadVoices(ALL_VOICES, 'idle');
+  const conn = navigator.connection || {};
+  if (!conn.saveData && !/2g/.test(conn.effectiveType || '')) { // 省流/2G 不拿用户流量预加载
+    /* 延后但不等 load: 慢网 load 要 10 秒+, 等 load 等于用户点进板块时首句还没缓存,
+       反而更慢(限速复测 click@6s: 等 load 版首句等 2.2s, 旧版已缓存 0.14s)。
+       空闲回调 1.2 秒内起单并发低优先级, 队列首句排第一先缓存, 点击即抢占让路。 */
+    if ('requestIdleCallback' in window) requestIdleCallback(idlePreload, { timeout: 1200 });
+    else setTimeout(idlePreload, 1200);
+  }
+  /* 进板块暂停空闲预加载并中止在飞那路让路；关弹窗恢复(near/priority 不受影响) */
+  const pauseIdlePreload = keepSrc => { idlePaused = true; preemptActive(['idle'], keepSrc || null); };
+  const resumeIdlePreload = () => { idlePaused = false; pumpFetch(); };
 
   let sayGen = 0;
   const voiceWait = document.createElement('div');
@@ -338,7 +393,24 @@
   };
   document.addEventListener('pointerdown', e => {
     if (e.target.closest('[data-close-birth],[data-skip-intro]')) { speaker.stop(); stopTyping(); return; }
-    if (e.target.closest('[data-open-birth]')) preloadMouth();
+    const openBtn = e.target.closest('[data-open-birth]');
+    if (openBtn) {
+      preloadMouth();
+      /* P1-2: 手指落下就抢首句(不等 click+开弹窗+say)，同时中止低档下载让路。
+         服务页按钮的 introLines[1] 已被 applyVoice 换成本服务首句；合盘抢 match-0。
+         按下又滑走没点成也无害：首句进缓存，预加载回队继续。 */
+      /* 首句 src: 合盘 match-0; 服务页内按钮用当前服务 svc 首句(applyVoice 在 click 才换,
+         pointerdown 时 introLines[1] 还是旧值); 首页入口通用 intro-1 */
+      const svcKey = openBtn.closest('#svc-page') && window.ServiceFrame && window.ServiceFrame.currentKey();
+      const firstSrc = openBtn.dataset.birthMode === 'match'
+        ? '/assets/voice/match-0.mp3?v=20261229v2'
+        : (svcKey && svcKey !== 'bazi') ? '/assets/voice/svc-' + svcKey + '-intro-1.mp3?v=20261229v2'
+        : '/assets/voice/intro-1.mp3?v=20261229v2';
+      pauseIdlePreload(firstSrc); // 暂停空闲预加载, 但首句已在飞的下载保留不重下
+      fetchVoice(firstSrc, true);
+      /* 按下又滑走没进板块: 4 秒后弹窗没开就恢复空闲预加载, 不停摆整页 */
+      setTimeout(() => { if (!overlay.classList.contains('open')) resumeIdlePreload(); }, 4000);
+    }
     lip.unlock();
   }, true);
   const sndBtn = document.createElement('button');
@@ -736,6 +808,7 @@
     stage.classList.remove('is-entering', 'is-closed');
     if (window.BirthSubmit) window.BirthSubmit.invalidate(); // 在途排盘回写作废
     plan = null;
+    resumeIdlePreload(); // P1-2: 回首页恢复空闲预加载
   };
   new MutationObserver(() => {
     const isOpen = overlay.classList.contains('open');
@@ -749,11 +822,11 @@
     const t = e.target.closest && e.target.closest('[data-open-birth]');
     if (!t) return;
     lip.unlock(); plan = null;
-    if (t.dataset.birthMode === 'match') {
-      preloadVoices([0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261229v2'));
-    } else {
-      preloadVoices([introLines[1], introLines[3], ...says].map(el => el && el.dataset.voice).filter(Boolean));
-    }
+    const list = t.dataset.birthMode === 'match'
+      ? [0, 1, 2, 3, 4, 5, 6, 7].map(i => '/assets/voice/match-' + i + '.mp3?v=20261229v2')
+      : [introLines[1], introLines[3], ...says].map(el => el && el.dataset.voice).filter(Boolean);
+    pauseIdlePreload(list[0]); // P1-2: 点进板块立刻让路，空闲预加载暂停+中止在飞(首句在飞保留)
+    preloadVoices(list);
   }, true);
 
   /* 焦点陷阱：Tab 只在弹窗内可见控件间循环 */
