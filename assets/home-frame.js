@@ -54,6 +54,7 @@
     }
     if (writeHash) history.replaceState(null, '', isHome ? location.pathname + location.search : '#c-' + cat.k);
     if (scroll) window.scrollTo(0, 0);
+    $$('.card-track').forEach(tr => { tr.scrollLeft = 0; }); // 分类切换后横滑回首卡,防恋爱01卡在屏外
     // 当前标签滚到可见位置
     const cur = $('.topic-nav a.active');
     if (cur && nav) nav.scrollLeft = Math.max(0, cur.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);

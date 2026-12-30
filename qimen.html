@@ -210,6 +210,10 @@ async function submitQimen() {
 
   const btn = document.getElementById('go');
   btn.disabled = true;
+  /* 未付款不报推演: 先确认次数, 403走付款, 付后重进才显示推演 */
+  const _paidOnce = !!window.__qimenPaid; window.__qimenPaid = false;
+  document.getElementById('loading').innerHTML = _paidOnce ? '正在起局推演…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 20–40 秒，请勿关闭页面</span>' : '正在确认次数…';
+  if (!_paidOnce) setTimeout(() => { const l = document.getElementById('loading'); if (l.style.display !== 'none' && btn.disabled) l.innerHTML = '正在起局推演…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 20–40 秒，请勿关闭页面</span>'; }, 4000);
   document.getElementById('loading').style.display = 'block';
   document.getElementById('result').style.display = 'none';
   document.getElementById('err').style.display = 'none';
@@ -283,7 +287,7 @@ async function openPay(product){
       const sr = await fetch(API + '/order-status?id=' + encodeURIComponent(orderId));
       const sd = await sr.json();
       if (token !== _payToken) return;
-      if (sd.status === 'paid') { closePay(); submitQimen(); }
+      if (sd.status === 'paid') { closePay(); window.__qimenPaid = true; submitQimen(); }
       else if (sd.status === 'expired') {
         _payStop(); _payShow('订单已过期', '', '正在重新下单…', null);
         setTimeout(() => { if (token === _payToken) openPay(product); }, 1500);

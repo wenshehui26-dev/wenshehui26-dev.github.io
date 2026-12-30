@@ -134,7 +134,7 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
   function setHint(mode) {
     if (mode === 'charging') { el.hintMain.textContent = '凝聚诚心中……'; el.hintSub.textContent = '放开即掷出'; }
     else {
-      el.hintMain.textContent = '按住凝聚诚心，放开掷出';
+      el.hintMain.textContent = '点按或按住凝聚，放开掷出';
       el.hintSub.textContent = `第 ${results.length + 1} / 3 次 · ` + (matchMedia('(pointer: coarse)').matches ? '按住屏幕' : '空白键 · 滑鼠 · 触控');
     }
     el.fill.style.width = '0%'; el.ring.style.setProperty('--c', 0);
@@ -170,9 +170,19 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
     throwMoons(power);
   };
   const blocked = t => t.closest && t.closest('button, a, input, .tp-ask, .tp-result, .fortune-modal, .fortune-controls');
-  document.addEventListener('pointerdown', e => { if (!blocked(e.target)) startCharge(); });
-  addEventListener('pointerup', endCharge);
-  addEventListener('pointercancel', endCharge);
+  /* 真机触摸修复(2026-12-31): 内联兜底先切 ready 而 temple.js 内部 phase 滞后时同步;
+     pointer/touch 双通道, 按下立即反馈, 短点按也掷(不等长按判定) */
+  const syncPhase = () => { if (phase === 'incense' && body.dataset.phase === 'ready') { setHint('ready'); setPhase('ready'); } };
+  let pressAt = 0;
+  const pressDown = e => { syncPhase(); if (phase !== 'ready' || blocked(e.target)) return; pressAt = performance.now(); startCharge(); if (navigator.vibrate) navigator.vibrate(8); };
+  const pressUp = () => { if (phase !== 'charging') return; const held = performance.now() - pressAt; if (held < 260) setTimeout(endCharge, 260 - held); else endCharge(); };
+  document.addEventListener('pointerdown', pressDown);
+  document.addEventListener('touchstart', pressDown, { passive: true });
+  addEventListener('pointerup', pressUp);
+  addEventListener('touchend', pressUp);
+  const pressCancel = () => { if (phase !== 'charging') return; if (performance.now() - pressAt < 260) { cancelAnimationFrame(chargeRaf); setHint('ready'); setPhase('ready'); } else pressUp(); };
+  addEventListener('pointercancel', pressCancel);
+  addEventListener('touchcancel', pressCancel);
   addEventListener('keydown', e => {
     if (e.code === 'Space' && !e.repeat && !e.target.matches('button, input, textarea')) { e.preventDefault(); startCharge(); }
     if (e.key === 'Escape') $('fortune-help').classList.remove('open');

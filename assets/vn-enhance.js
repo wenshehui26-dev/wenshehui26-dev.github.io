@@ -258,7 +258,7 @@
   const ALL_VOICES = ["intro-1.mp3", "intro-3.mp3", "q-0.mp3", "q-1.mp3", "q-2.mp3", "q-3.mp3", "q-situation-concern.mp3", "q-situation-heart.mp3", "q-situation-work.mp3", "reaction-金.mp3", "reaction-木.mp3", "reaction-水.mp3", "reaction-火.mp3", "reaction-土.mp3", "svc-career-intro-1.mp3", "svc-career-intro-3.mp3", "svc-career-ask.mp3", "svc-year-intro-1.mp3", "svc-year-intro-3.mp3", "svc-year-ask.mp3", "svc-heart-intro-1.mp3", "svc-heart-intro-3.mp3", "svc-heart-ask.mp3", "svc-timing-intro-1.mp3", "svc-timing-intro-3.mp3", "svc-timing-ask.mp3", "svc-wealth-intro-1.mp3", "svc-wealth-intro-3.mp3", "svc-wealth-ask.mp3", "svc-path-intro-1.mp3", "svc-path-intro-3.mp3", "svc-path-ask.mp3", "svc-balance-intro-1.mp3", "svc-balance-intro-3.mp3", "svc-balance-ask.mp3", "match-0.mp3", "match-1.mp3", "match-2.mp3", "match-3.mp3", "match-4.mp3", "match-5.mp3", "match-6.mp3", "match-7.mp3"].map(n => '/assets/voice/' + encodeURI(n) + '?v=20261229v2');
   const idlePreload = () => preloadVoices(ALL_VOICES, 'idle');
   const conn = navigator.connection || {};
-  if (!conn.saveData && !/2g/.test(conn.effectiveType || '')) { // 省流/2G 不拿用户流量预加载
+  if (false && !conn.saveData && !/2g/.test(conn.effectiveType || '')) { // 2026-12-31 撤首页43句空闲预加载:慢网抢首句带宽(声音加载8.7s);进板块near预加载保留
     /* 延后但不等 load: 慢网 load 要 10 秒+, 等 load 等于用户点进板块时首句还没缓存,
        反而更慢(限速复测 click@6s: 等 load 版首句等 2.2s, 旧版已缓存 0.14s)。
        空闲回调 1.2 秒内起单并发低优先级, 队列首句排第一先缓存, 点击即抢占让路。 */
@@ -302,7 +302,7 @@
       this.currentEl = el;
       const my = sayGen;
       const src = el.dataset.voice;
-      let done = false, started = false;
+      let done = false, started = false, audible = false; // started=字幕放行 audible=真出声,分开防字幕先出杀迟到声音
       const fireStart = audible => {
         if (started || my !== sayGen) return;
         started = true;
@@ -345,7 +345,8 @@
       }
       // 有录音：等 blob（当前句插队优先），拿到就本地播；25 秒还没拿到才跳过并记录
       const waitTimer = later(() => { if (!started) showVoiceWait(); }, 600);
-      const deadline = later(() => { if (!started) finish('load-timeout-25s'); }, 25000);
+      later(() => { if (!started && !done) { hideVoiceWait(); fireStart(false); } }, 2500); // 声音慢先出字幕,不扣台词;迟到声音照播,onplaying补口型
+      const deadline = later(() => { if (!audible) finish('load-timeout-25s'); }, 25000);
       later(() => { if (started && !done) finish('play-timeout-35s'); }, 35000); // 出声后 ended 丢失/断流不永久挂起
       const playSrc = url => {
         if (my !== sayGen || done) return;
@@ -354,6 +355,7 @@
         a.muted = false;
         a.onplaying = () => {
           if (my !== sayGen || done) return;
+          audible = true; hideVoiceWait();
           speaker.pending = false;
           if (started) lip.startTimer(160); // 卡顿恢复，嘴跟着恢复
           fireStart(true);
@@ -367,15 +369,15 @@
         a.onerror = () => { if (my === sayGen) finish('audio-error'); };
         if (a.src !== url) a.src = url; else { try { a.currentTime = 0; } catch (e) { /* 忽略 */ } }
         const attempt = () => {
-          if (my !== sayGen || done || started) return;
+          if (my !== sayGen || done || audible) return;
           const p = a.play();
           if (p && p.catch) p.catch(err => {
-            if (my !== sayGen || done || started) return;
+            if (my !== sayGen || done || audible) return;
             if (err && err.name === 'NotAllowedError') {
               speaker.pending = true; // 等下一次点按在手势栈内补播本句
               const onGesture = () => {
                 document.removeEventListener('pointerdown', onGesture, true);
-                if (my === sayGen && !done && !started) attempt(); // pending 到 onplaying 才清，防同次 click 推进杀声
+                if (my === sayGen && !done && !audible) attempt(); // pending 到 onplaying 才清，防同次 click 推进杀声
               };
               document.addEventListener('pointerdown', onGesture, true);
               later(() => document.removeEventListener('pointerdown', onGesture, true), 30000);

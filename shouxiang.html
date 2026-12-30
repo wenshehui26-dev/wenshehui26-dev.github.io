@@ -169,7 +169,7 @@ async function sha256(str) {
 }
 
 async function readPalm() {
-  if (!imgB64) { showErr('请先拍照或选择一张手掌照片'); return; }
+  if (!imgB64) { showErr('请先拍照或选择一张手掌照片'); const u=document.querySelector('.upload, .drop, label'); if(u){u.scrollIntoView({behavior:'smooth',block:'center'}); u.style.outline='2px solid #e5484d'; setTimeout(()=>u.style.outline='',1600);} return; }
   const btn = document.getElementById('go');
   document.getElementById('err').style.display = 'none';
   document.getElementById('result').style.display = 'none';
