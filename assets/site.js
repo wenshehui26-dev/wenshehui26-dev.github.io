@@ -56,9 +56,9 @@ const promoOverlay = document.getElementById('promo-overlay');
 // 深链直达服务页（#s-xxx，如从 /services/ 落地页点进来）时不弹首访掌纹弹窗：
 // 它 z-index 高于服务介绍层，会盖住介绍标题，用户以为点了没反应。
 // 这里只隐藏、不写 dismissed，回首页刷新仍可看到。
-const promoDismissedRecently = () => { const d = new Date(); return safeStore.get('localStorage', 'promo-shown-date') === d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
-const markPromoDismissed = () => { safeStore.set('localStorage', 'promo-dismissed-at', String(Date.now())); };
-if (promoOverlay && /^#s-[a-z]+$/.test(location.hash)) { // 每日弹窗由 index 内联脚本判定，此处不再按标记隐藏（内联打开即写今日标记，会误关）
+const promoDismissedRecently = () => false; // 每次进首页都弹，关闭只隐藏本次页面，不写存储
+const markPromoDismissed = () => {}; // 刷新/重进再弹，不记标记
+if (promoOverlay && /^#s-[a-z]+$/.test(location.hash)) { // 弹窗由 index 内联脚本判定每次进首页弹
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }

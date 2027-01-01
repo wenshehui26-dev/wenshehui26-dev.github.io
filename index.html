@@ -23,7 +23,7 @@
   <link rel="preload" as="style" href="./assets/bundle.css?v=b18" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="./assets/bundle.css?v=b18"></noscript>
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q2" type="image/webp" fetchpriority="high"><link rel="preload" as="image" href="/assets/cards/host-welcome.jpg?v=20261230q7" fetchpriority="low"><link rel="preload" as="audio" href="/assets/voice/intro-0.mp3?v=20261229v2" fetchpriority="low">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c37" defer></script>
+  <script src="./assets/site.js?v=c38" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
   <script src="./assets/service-frame.js?v=s15" defer></script>
@@ -135,13 +135,12 @@
     <section class="promo-dialog" role="dialog" aria-modal="true" aria-labelledby="promo-title">
       <div class="promo-art" aria-hidden="true"><span class="promo-orbit"></span><span class="promo-spark">✦</span><span class="promo-seal">初</span><div><small>初次探索小礼</small><strong id="promo-title">送你一次<br>免费掌纹观察</strong><i>拍照上传手掌，AI 解读三条主线</i></div></div>
       <a class="promo-cta" href="./shouxiang.html">免费看掌纹一次 <span>→</span></a>
-      <div class="promo-actions"><button type="button" data-dismiss-promo>今天先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
+      <div class="promo-actions"><button type="button" data-dismiss-promo>先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
     </section>
   </div>
-<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;function mark(){try{localStorage.setItem('promo-dismissed-at',String(Date.now()))}catch(e){}}function hide(){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true')}function recent(){try{var d=new Date();var k=d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();return localStorage.getItem('promo-shown-date')===k}catch(e){return false}}function markShown(){try{var d=new Date();localStorage.setItem('promo-shown-date',d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate())}catch(e){}}
-o.addEventListener('click',function(e){var t=e.target;if(t.closest&&t.closest('[data-dismiss-promo]')){hide();mark()}else if(t.closest&&t.closest('.promo-cta')){hide();mark()}},true);
-if(recent()||/^#s-[a-z]+$/.test(location.hash))return;
-o.style.display='';o.classList.add('open');markShown();o.setAttribute('aria-hidden','false');addEventListener('pageshow',function(){if(recent())hide()});})();</script>
+<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;function hide(){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true')}function show(){if(/^#s-[a-z]+$/.test(location.hash)){hide();return}o.style.display='';o.classList.add('open');o.setAttribute('aria-hidden','false')}
+o.addEventListener('click',function(e){var t=e.target;if(t.closest&&(t.closest('[data-dismiss-promo]')||t.closest('.promo-cta')))hide()},true);
+show();addEventListener('hashchange',function(){if(/^#s-[a-z]+$/.test(location.hash))hide()});addEventListener('pageshow',function(e){if(e.persisted)show()});})();</script>
   <div class="overlay vn-overlay" id="birth-overlay" aria-hidden="true">
     <button class="vn-close" type="button" data-close-birth aria-label="关闭">×</button>
     <button class="vn-skip" type="button" data-skip-intro>跳过故事 &gt;</button>
