@@ -3,7 +3,7 @@
    后端、额度、提示词都沿用老版；新老两边共用浏览器里的 yzg_uid / yzg_utk，是同一个账号。
    发给 AI 的是排盘结果字段（四柱、十神、藏干、长生、纳音、空亡、大运，不含姓名），
    加上用户选的处境选项（感情/工作状态、最近挂心的事，可跳过；只放页面内存，不写本地存储、也不进深批缓存键）。
-   付费：基础解读用完后 ¥9.9 一次；完整深批 ¥19.9（积分），弹窗付款沿用老版 /create-order、/order-status 和同一批收款码，结果存在本机浏览器。
+   付费：基础解读用完后 ¥9.9x 一次；完整深批 ¥19.9x（积分），弹窗付款沿用老版 /create-order、/order-status 和同一批收款码，结果存在本机浏览器。
    触发：从首页直接排盘、「八字命盘解读」、以及事业/运势/感情/缘分/财富/职涯/平衡这些单人服务；合盘不调用 AI。所有服务合计免费 1 次。 */
 (() => {
   const API = 'https://api.yizhige.top';
@@ -151,7 +151,7 @@
     const b = card.querySelector('.ai-retry'); if (b) b.addEventListener('click', retry);
   }
   function sec(icon, title, text) { return '<div class="ai-sec"><b>' + icon + ' ' + title + '</b><p>' + esc(text || '—') + '</p></div>'; }
-  const DEEP_LABEL = '解锁完整深批（全板块）· ¥19.9';
+  const DEEP_LABEL = '解锁完整深批（全板块）· ¥19.9x';
   const LOCK = r => '<div class="ai-lock"><div class="ai-lock-t">🔒 完整命局深批</div>'
     + '<ul><li>流年详批 · 今年的阶段节奏</li><li>贵人方位 · 你的专属助运方向</li><li>人生转折阶段 · 特征与信号</li><li>感情细节 · 相处模式与对象特征</li><li>财富模式 · 适合你的积累方式</li></ul>'
     + '<div class="ai-blur" aria-hidden="true">' + esc(r.locked_preview || '此命格隐藏着重要信号，解锁查看完整深批…') + '</div>'
@@ -176,8 +176,8 @@
   }
   function showPaywall(card, again, chartP, ctx) {
     setCard(card,
-      '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次基础解读需 ¥9.9（单人服务通用）；完整深批是另一档 ¥19.9，内容更全。</p>'
-      + '<button type="button" class="ai-unlock" data-buy>¥9.9 解锁这次基础解读</button>' + LOCK({}), 'is-note');
+      '<p class="ai-note">你的免费 AI 解读已经用完了。再看一次基础解读需 ¥9.9x（单人服务通用）；完整深批是另一档 ¥19.9x，内容更全。</p>'
+      + '<button type="button" class="ai-unlock" data-buy>¥9.9x 解锁这次基础解读</button>' + LOCK({}), 'is-note');
     if (chartP && ctx) chartP.then(pd => { if (card.isConnected) wireDeep(card, pd, ctx); }).catch(() => {});
     const b = card.querySelector('[data-buy]');
     b.addEventListener('click', async () => {

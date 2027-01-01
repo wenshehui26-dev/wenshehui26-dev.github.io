@@ -520,7 +520,7 @@
       + `<span class="eyebrow">易知阁合盘</span><h3>${esc(nA)} × ${esc(nB)}</h3>`
       + `<div class="vm-score"><strong>${r.score}</strong><span>契合度</span></div>`
       + '<div class="vm-lock"><p><strong>完整合盘报告</strong>：相处模式、矛盾点、沟通建议、阶段节奏与行动建议。</p>'
-      + '<button type="button" class="vm-btn primary" data-vm-act="report">¥9.9 解锁完整报告</button>'
+      + '<button type="button" class="vm-btn primary" data-vm-act="report">¥9.9x 解锁完整报告</button>'
       + '<div class="vm-report" hidden></div></div>'
       + `<div class="vm-pair">${col(nA, A, r.ca)}${col(nB, B, r.cb)}</div>`
       + `<ul class="vm-notes">${r.notes.map(([k, v]) => `<li><strong>${k}</strong>${esc(v)}</li>`).join('')}</ul>`
@@ -556,7 +556,7 @@
       const prompt = '请根据以下两个人的八字排盘数据写一份合盘完整报告。分五段，每段以小标题开头：相处模式、容易卡住的地方、沟通建议、阶段节奏、行动建议。不说宿命、不制造焦虑、不替用户做分手或复合决定，不点具体年份。\n\n【甲方】' + lastA + '\n【乙方】' + lastB;
       window.YzgMatchReport(prompt).then(t => {
         clearInterval(_payWatch); delete btn.dataset.inflight;
-        if (!t) { btn.disabled = false; btn.textContent = '¥9.9 解锁完整报告'; return; }
+        if (!t) { btn.disabled = false; btn.textContent = '¥9.9x 解锁完整报告'; return; }
         try { localStorage.setItem(key, t); } catch (_) {}
         show(t);
       }).catch(e => { clearInterval(_payWatch); delete btn.dataset.inflight; btn.disabled = false; btn.textContent = '生成失败，点此重试（积分已退回）'; });

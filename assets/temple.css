@@ -620,5 +620,5 @@ body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-eve
 .temple-page,.temple-page *{-webkit-touch-callout:none!important}
 .temple-page img{pointer-events:none;-webkit-user-drag:none;user-select:none;-webkit-user-select:none}
 
-.moon .front{background-image:url('/assets/cards/jiaobei-flat.webp?v=s2')}
-.moon .back{background-image:url('/assets/cards/jiaobei-convex.webp?v=s2')}
+.moon .front{background-image:url('/assets/cards/jiaobei-flat.webp?v=s3')}
+.moon .back{background-image:url('/assets/cards/jiaobei-convex.webp?v=s3')}
