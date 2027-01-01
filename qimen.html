@@ -219,6 +219,13 @@ async function submitQimen() {
   document.getElementById('err').style.display = 'none';
 
   try {
+    if (!_paidOnce) {
+      try {
+        const ir = await fetch(API + '/user-info?userId=' + encodeURIComponent(getUserId()), { headers: authHeaders() });
+        const info = await ir.json().catch(() => ({}));
+        if (ir.ok && !(Number(info.qimen_credits) > 0)) { document.getElementById('loading').style.display = 'none'; btn.disabled = false; openPay('qimen'); return; }
+      } catch (_) { /* 查不到就走原流程 */ }
+    }
     const r = await fetch(API + '/qimen', {
       method: 'POST',
       headers: authHeaders(),

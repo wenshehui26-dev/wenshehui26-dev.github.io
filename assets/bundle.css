@@ -1170,3 +1170,22 @@ body.sf-open { overflow: hidden; }
 .fab-head small{white-space:nowrap}
 .card-track{scroll-padding-left:16px}
 .service-card{scroll-snap-align:start}
+
+/* 2027-01-01 深度测试 P1/P2 */
+.ai-progress{height:4px;border-radius:2px;background:#ffffff22;overflow:hidden;margin:8px 0 6px}
+.ai-progress i{display:block;height:100%;width:8%;border-radius:2px;background:linear-gradient(90deg,#c98a2e,#ffd230);transition:width 1s linear}
+.ai-wait-sec{color:#f0c775;font-size:12px}
+.ai-wait-tip{color:#ffffff99;font-size:11px}
+/* 今日药丸移到左下避开卡片文字区，底部导航上方留足，页面底部留白防导航压内容 */
+.fab-wrap{justify-content:flex-start;padding-left:14px;padding-right:0;bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.fab-wrap.is-compact{bottom:calc(100px + env(safe-area-inset-bottom,0px))}
+.home-main,main{padding-bottom:190px}
+body{padding-bottom:0}
+/* 日期下拉深色（原生控件跟随 color-scheme） */
+:root{color-scheme:dark}
+.vn-date select,.birth-dialog select,select{background-color:#101828;color:#f5e9d0;color-scheme:dark}
+.vn-date select option,select option{background:#101828;color:#f5e9d0}
+.privacy-hint{font-size:10px;line-height:1.5}
+
+.site-footer{padding-bottom:calc(190px + env(safe-area-inset-bottom,0px))}
+.fab-fortune{opacity:.96}

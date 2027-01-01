@@ -259,7 +259,8 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
     const [t, note] = VERDICT[n];
     try { sessionStorage.removeItem('temple-state'); } catch (e) {}
     verdictText = `${question ? '「' + question + '」' : '心中所问'} → ${t}`;
-    el.result.innerHTML = `<strong>${t}</strong><small>${note}</small>`
+    const seq = results.map(r => ({ sheng: '圣筊', xiao: '笑筊', yin: '阴筊' }[r])).join(' · ');
+    el.result.innerHTML = `<small>三次结果：${seq}</small><strong>最终结论：${t}</strong><small>${note}</small>`
       + `<div class="tp-actions"><button class="tp-btn ghost" type="button" data-act="again">再问一个问题</button><button class="tp-btn ghost" type="button" data-act="share">分享结果</button></div>`
       + `<em>仅供娱乐与自我反思，不构成决策建议。</em>`;
     setPhase('done');

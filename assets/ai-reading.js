@@ -141,9 +141,10 @@
   const setCard = (card, html, cls) => { card.className = 'ai-reading' + (cls ? ' ' + cls : ''); card.innerHTML = head(card) + html + foot; };
   const STEPS = ['排布四柱八字…', '推算大运流年…', '分析五行格局…', '深度解读命局…'];
   function showLoading(card) {
-    setCard(card, '<p class="ai-loading"><i></i><span data-step>' + STEPS[0] + '</span></p>', 'is-loading');
-    let n = 0; const el = card.querySelector('[data-step]');
-    return setInterval(() => { n = (n + 1) % STEPS.length; if (el) el.textContent = STEPS[n]; }, 1500);
+    setCard(card, '<p class="ai-loading"><i></i><span data-step>' + STEPS[0] + '</span><span class="ai-wait-sec">已等待 0 秒</span></p><div class="ai-progress"><i></i></div><small class="ai-wait-tip">通常需要 15–30 秒，请勿关闭页面</small>', 'is-loading');
+    let n = 0; const el = card.querySelector('[data-step]'), sec = card.querySelector('.ai-wait-sec'), bar = card.querySelector('.ai-progress i');
+    const t0 = Date.now();
+    return setInterval(() => { const s = Math.round((Date.now() - t0) / 1000); n = Math.min(STEPS.length - 1, Math.floor(s / 6)); if (el) el.textContent = STEPS[n]; if (sec) sec.textContent = '已等待 ' + s + ' 秒'; if (bar) bar.style.width = Math.min(92, 8 + s * 3) + '%'; }, 1000);
   }
   function showNote(card, msg, withRetry, retry) {
     setCard(card, '<p class="ai-note">' + esc(msg) + '</p>' + (withRetry ? '<button type="button" class="ai-retry">重试</button>' : ''), 'is-note');
@@ -378,10 +379,10 @@
         }
       } catch (e) { out.hidden = false; out.innerHTML = '<p class="ai-note">' + esc(e && e.message ? e.message : '网络不稳，请重试') + '</p>'; return restore(); }
       out.hidden = false;
-      out.innerHTML = '<p class="ai-loading"><i></i><span data-step>分析命局深层结构…</span></p>';
+      out.innerHTML = '<p class="ai-loading"><i></i><span data-step>分析命局深层结构…</span><span class="ai-wait-sec">已等待 0 秒</span></p><div class="ai-progress"><i></i></div><small class="ai-wait-tip">通常需要 20–40 秒，请勿关闭页面</small>';
       const steps = ['分析命局深层结构…', '梳理大运流年阶段…', '解读感情与财富模式…', '生成完整深批报告…'];
       let n = 0; const stepEl = out.querySelector('[data-step]');
-      const timer = setInterval(() => { n = (n + 1) % steps.length; if (stepEl) stepEl.textContent = steps[n]; }, 2500);
+      const deepT0 = Date.now(); const timer = setInterval(() => { const s = Math.round((Date.now() - deepT0) / 1000); n = Math.min(steps.length - 1, Math.floor(s / 8)); if (stepEl) stepEl.textContent = steps[n]; const sec = out.querySelector('.ai-wait-sec'); if (sec) sec.textContent = '已等待 ' + s + ' 秒'; const bar = out.querySelector('.ai-progress i'); if (bar) bar.style.width = Math.min(92, 8 + s * 2) + '%'; }, 1000);
       try {
         const v = await callDeep(grant, pd, ctx);
         clearInterval(timer);

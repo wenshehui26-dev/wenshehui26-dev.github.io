@@ -20,17 +20,17 @@
   <meta name="twitter:card" content="summary_large_image">
   <style>:root{color-scheme:dark}html{background:#101828}body{background:#101828;margin:0;min-height:100dvh}</style>
   <!-- 撤掷筊 prefetch：与配音首句抢带宽（2026-12-30 声音加载中约10秒） -->
-  <link rel="stylesheet" href="./assets/bundle.css?v=b12">
+  <link rel="stylesheet" href="./assets/bundle.css?v=b13">
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q1" type="image/webp" fetchpriority="high">
   <link rel="prefetch" as="image" href="/assets/cards/host-mouth-half.jpg?v=20261230q7">
   <link rel="prefetch" as="image" href="/assets/cards/host-mouth-open.jpg?v=20261230q7">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c32" defer></script>
+  <script src="./assets/site.js?v=c33" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
-  <script src="./assets/service-frame.js?v=s13" defer></script>
+  <script src="./assets/service-frame.js?v=s14" defer></script>
   <script src="./assets/result-modules.js?v=r7" defer></script>
-<script src="./assets/ai-reading.js?v=a5" defer></script>
+<script src="./assets/ai-reading.js?v=a6" defer></script>
   <script src="./assets/vn-enhance.js?v=m39" defer></script>
   <script src="./assets/queen25d.js?v=q6" defer></script>
   <!-- vn-clips.js 旧循环视频已退役（旧形象与配音口型不同步），改用新形象静态图+口型帧（vn-enhance.js lip）；文件保留备查 -->
@@ -126,7 +126,7 @@
       <p>以传统智慧为灵感，陪你整理人生的线索。</p>
       <div class="footer-links"><a href="./services/bazi/">八字命盘</a><a href="./services/heart/">感情命盘</a><a href="./services/match/">关系合盘</a><a href="./services/wealth/">财富节奏</a><a href="./services/career/">事业方向</a><a href="./services/year/">今年运势</a><a href="./services/timing/">缘分时机</a><a href="./services/path/">职涯命盘</a><a href="./services/balance/">五行平衡</a><a href="./shouxiang.html">掌纹观察 · 免费1次</a><a href="./jiaobei-tw/">掷筊问心</a><a href="./terms-tw/">使用条款</a><a href="./privacy-tw/">隐私权政策</a></div>
       <p class="footer-note">命理解读仅供娱乐与自我探索参考，并非专业建议。</p>
-      <small>© 2026 易知阁</small>
+      <small>© <span id="copyright-year">2027</span> 易知阁</small><script>document.getElementById("copyright-year").textContent=new Date().getFullYear();</script>
     </footer>
 
     <div class="fab-wrap"><a class="fab-fortune" href="./jiaobei-tw/" aria-label="今日状态，点开看今日指引"><span class="fab-head"><b>今日状态</b></span><span class="fab-line">点开看今日节奏 →</span></a></div>
@@ -196,7 +196,7 @@ o.style.display='';o.classList.add('open');o.setAttribute('aria-hidden','false')
           <button class="vn-next vn-next-text" type="submit" aria-label="跳过称呼，直接看命盘">跳过，直接看命盘 →</button>
         </div>
       </form>
-      <p class="privacy-hint">出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项不写入浏览器存储，刷新即清除；付费深批结果保存在服务器365天、可随时删除。合盘除外。</p>
+      <p class="privacy-hint">资料只用于排盘与解读，不含姓名发送给 AI；深批结果存服务器365天可删。详情见隐私权政策。</p>
       <div class="chart-result" id="chart-result" hidden aria-live="polite"></div>
     </section>
   </div>

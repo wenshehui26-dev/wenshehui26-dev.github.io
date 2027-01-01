@@ -46,7 +46,7 @@
     + '<ul class="svc-fit"></ul>'
     + '<div class="svc-get"><strong>现在你会得到</strong><ul></ul><small class="svc-note"></small></div></div>'
     + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button>'
-    + '<small>出生资料只用于排盘计算，排盘接口不保存个人资料。单人解读会把排盘结果（不含姓名）和你选的处境选项（可跳过）发送给 AI 生成解读；处境选项仅本次使用、不保存到服务器、不写入浏览器存储，刷新即清除。合盘除外。仅供自我探索参考。</small></div>';
+    + '<small>资料只用于排盘与解读，不含姓名发送给 AI。详情见隐私权政策。仅供自我探索参考。</small></div>';
   document.body.appendChild(page);
   const $ = s => page.querySelector(s);
   const cta = $('.svc-cta');
@@ -176,7 +176,8 @@
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-open-birth]');
     if (!t || t.dataset.birthMode === 'match') return; // 合盘标题/隐私由 vn-match.js 管
-    applyVoice(page.contains(t) ? curKey : null);
+    if (!t.dataset.service && !page.contains(t)) delete document.body.dataset.service; // 通用入口清直开残留，防串服务
+    applyVoice(t.dataset.service || (page.contains(t) ? curKey : null));
   }, true);
 
   /* ---------- 入口：卡片 / 榜单行（捕获阶段拦截，先于旧的"全部进表单"逻辑） ---------- */
@@ -188,7 +189,12 @@
     const key = BY_TITLE[(t || '').trim()];
     if (!key) { console.warn('[service-frame] 认不出的服务卡标题：', t); return; }   // 认不出的卡片，保持原行为（直接进出生资料）
     e.preventDefault(); e.stopImmediatePropagation();
-    open(key);
+    // 入口统一（2027-01-01 深度测试）：所有服务卡直开对话，不再绕落地页多点两次
+    document.body.dataset.service = key;
+    const trig = document.createElement('button');
+    trig.type = 'button'; trig.hidden = true; trig.dataset.openBirth = ''; trig.dataset.service = key;
+    if (SERVICES[key].mode === 'match') trig.dataset.birthMode = 'match';
+    document.body.appendChild(trig); trig.click(); trig.remove();
   }, true);
 
   page.querySelector('.svc-back').addEventListener('click', close);
@@ -222,3 +228,11 @@
     historyDepth: () => (svcPushed ? 1 : 0)
   };
 })();
+
+/* 直开对话关闭清服务标记（2027-01-01 审查FAIL修）：×/遮罩/Esc 关闭后不串到通用入口 */
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-close-birth]') || e.target.id === 'birth-overlay') {
+    if (document.getElementById('svc-page')?.hidden) delete document.body.dataset.service;
+  }
+}, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('svc-page')?.hidden) delete document.body.dataset.service; });

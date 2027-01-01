@@ -61,7 +61,7 @@ html,body{background:var(--ink);color:var(--text);font-family:-apple-system,'Pin
   <button class="btn" id="go" onclick="readPalm()">✦ &nbsp;开始解读</button>
   <div class="foot" style="padding-top:0">每位用户免费 1 次 · 之后 ¥9.9/次</div>
 
-  <div id="loading">正在细看掌纹…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 15–30 秒，请勿关闭页面</span></div>
+  <div id="loading">正在细看掌纹… <span id="palm-wait-sec">已等待 0 秒</span><br><span style="font-size:.7rem;color:var(--muted)">通常需要 15–30 秒，请勿关闭页面</span></div>
 
   <div id="result">
     <div class="card"><div class="sec-t">观察到的特征</div><div class="sec-b" id="r-features" style="color:var(--muted);font-size:.8rem"></div></div>
@@ -153,6 +153,14 @@ function parseReading(raw) {
 }
 
 function renderReading(rd) {
+  const invalid = /未识别|没看到掌纹|没有.*掌纹/.test((rd.verdict||'')+(rd.life||''));
+  document.querySelectorAll('#result .card').forEach(c => { c.style.display = ''; });
+  let retake = document.getElementById('retake-btn');
+  if (invalid) {
+    document.querySelectorAll('#result .card').forEach(c => { if (!c.querySelector('#r-verdict')) c.style.display = 'none'; });
+    if (!retake) { retake = document.createElement('button'); retake.id = 'retake-btn'; retake.className = 'btn'; retake.textContent = '重新拍摄'; retake.onclick = () => { document.getElementById('result').style.display = 'none'; document.querySelector('.pick').scrollIntoView({behavior:'smooth',block:'center'}); document.getElementById('file').click(); }; document.getElementById('result').prepend(retake); }
+    retake.style.display = 'block';
+  } else if (retake) retake.style.display = 'none';
   document.getElementById('r-features').textContent = rd.features || '—';
   document.getElementById('r-verdict').textContent = rd.verdict || '—';
   document.getElementById('r-life').textContent = rd.life || '—';
@@ -184,7 +192,8 @@ async function readPalm() {
   btn.disabled = true;
   const _btnHtml = btn.innerHTML; btn.innerHTML = '✦ &nbsp;解读中，请稍候…';
   document.getElementById('loading').style.display = 'block';
-  const _done = () => { btn.disabled = false; btn.innerHTML = _btnHtml; document.getElementById('loading').style.display = 'none'; };
+  const _palmT0 = Date.now(); const _palmTick = setInterval(() => { const e = document.getElementById('palm-wait-sec'); if (e) e.textContent = '已等待 ' + Math.round((Date.now()-_palmT0)/1000) + ' 秒'; }, 1000);
+  const _done = () => { clearInterval(_palmTick); btn.disabled = false; btn.innerHTML = _btnHtml; document.getElementById('loading').style.display = 'none'; };
   let grant = null;
   try {
     const _ctl = new AbortController(); const _tm = setTimeout(() => _ctl.abort(), 20000);
