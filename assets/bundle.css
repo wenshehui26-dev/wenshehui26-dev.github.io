@@ -1234,3 +1234,14 @@ select,.vn-input select,.vn-date select{text-shadow:none!important;line-height:1
 .featured-card,.service-card{transform:none!important;will-change:auto!important}
 
 .ai-loading i,.chart-wait-bar i,.ai-progress i{animation-duration:1s!important;animation-iteration-count:infinite!important}
+
+/* 2027-01-01h e6录屏九项 */
+.top-header,.topic-nav,.bottom-nav{backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:#101828!important}
+.parallax .layer,.q25-layer,.q25-dust{will-change:auto!important}
+.service-card{background:#1a1428}
+.service-photo{background:#241a38}
+.dialog-say{margin-bottom:14px!important}
+.vn-field-hint{margin-top:6px!important;clear:both}
+.vn-textbox:has(.dialog-step:not([data-step="0"]):not([hidden])) .privacy-hint{display:none!important}
+.privacy-hint{font-size:11px!important;opacity:.75}
+.vn-host{background:#140826}

@@ -21,7 +21,7 @@ const cardData = {
 function renderCards(id, items) {
   const target = document.getElementById(id);
   if (!target) return;
-  const lazy = true; // 全部服务卡图 lazy，首屏带宽让给配音首句
+  const lazy = id !== 'popular-cards'; // 热门卡图直接加载防空白，其余 lazy
   target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20270101b" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
 }
 
@@ -56,9 +56,9 @@ const promoOverlay = document.getElementById('promo-overlay');
 // 深链直达服务页（#s-xxx，如从 /services/ 落地页点进来）时不弹首访掌纹弹窗：
 // 它 z-index 高于服务介绍层，会盖住介绍标题，用户以为点了没反应。
 // 这里只隐藏、不写 dismissed，回首页刷新仍可看到。
-const promoDismissedRecently = () => { const t = Number(safeStore.get('localStorage', 'promo-dismissed-at')); return t > 0 && (Date.now() - t) < 7 * 24 * 3600 * 1000; };
+const promoDismissedRecently = () => { const d = new Date(); return safeStore.get('localStorage', 'promo-shown-date') === d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 const markPromoDismissed = () => { safeStore.set('localStorage', 'promo-dismissed-at', String(Date.now())); };
-if (promoOverlay && (promoDismissedRecently() || /^#s-[a-z]+$/.test(location.hash))) {
+if (promoOverlay && /^#s-[a-z]+$/.test(location.hash)) { // 每日弹窗由 index 内联脚本判定，此处不再按标记隐藏（内联打开即写今日标记，会误关）
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
