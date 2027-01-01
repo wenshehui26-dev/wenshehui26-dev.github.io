@@ -14,8 +14,8 @@
   <link rel="preload" as="image" href="/assets/cards/jiaobei-flat.webp?v=s4">
   <link rel="preload" as="image" href="/assets/cards/jiaobei-convex.webp?v=s4">
   <link rel="stylesheet" href="../assets/site.css?v=c30">
-  <link rel="stylesheet" href="../assets/temple.css?v=t42">
-  <script src="../assets/temple.js?v=t18" defer></script>
+  <link rel="stylesheet" href="../assets/temple.css?v=t43">
+  <script src="../assets/temple.js?v=t20" defer></script>
 </head>
 <body class="temple-page" data-phase="intro">
   <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -82,7 +82,7 @@
     <div class="tp-ask-actions"><button class="tp-btn" id="tp-go" type="button">上香请示</button></div>
   </section>
 
-  <div class="tp-hint" id="tp-hint" hidden><strong id="tp-hint-main">按住凝聚诚心，放开掷出</strong><small id="tp-hint-sub">空白键 · 滑鼠 · 触控</small><div class="tp-charge"><i id="tp-fill"></i></div></div>
+  <div class="tp-hint" id="tp-hint" hidden><strong id="tp-hint-main">按住凝聚诚心，放开掷出</strong><small id="tp-hint-sub">空白键 · 滑鼠 · 触控</small><div class="tp-charge"><i id="tp-fill"></i></div><button class="tp-btn" id="tp-throw-btn" type="button" style="margin-top:12px;min-width:200px;min-height:52px;font-size:17px">点按掷出圣杯</button></div>
   <div class="tp-result" id="tp-result" hidden aria-live="polite"></div>
   <div class="tp-toast" id="tp-toast" hidden></div>
 
@@ -90,8 +90,8 @@
   <div class="fortune-modal" id="fortune-help" role="dialog" aria-modal="true" aria-labelledby="help-title"><div class="fortune-modal-card"><h2 id="help-title">如何开始请示？</h2><p>先在心中默念一个可以用「是」或「否」回答的问题，写下来，再点「上香请示」。每次掷筊都是一个整理心意的仪式，共请示三次，结果仅供娱乐与自我反思。</p><p>圣筊：一平一凸，表示应允。笑筊：两个都是平面，表示问题还不够清楚。阴筊：两个都是凸面，表示暂不应允。</p><button type="button" id="close-help">我知道了</button></div></div>
 <script>(function(){function $(i){return document.getElementById(i)}var b=$("tp-enter");if(b)b.addEventListener("click",function(){if(document.body.dataset.phase!=="intro")return;document.body.dataset.phase="ask";var i=$("tp-intro"),a=$("tp-ask");if(i){i.classList.add("is-out");i.hidden=true;i.style.display="none";}if(a)a.hidden=false;});
 /* temple.js 未加载完时上香兜底:先切阶段给反馈,temple.js 加载后接管 incense/ready */
-function go(){if(document.body.dataset.phase!=="ask")return;var q=($("tp-input").value||"").trim();$("tp-question").textContent="「"+(q||"心中所问")+"」";document.body.dataset.phase="incense";$("tp-ask").hidden=true;$("tp-status").hidden=false;$("tp-question").hidden=false;var bn=$("tp-burner");if(bn)bn.classList.add("is-lit");setTimeout(function(){if(document.body.dataset.phase==="incense"){document.body.dataset.phase="ready";$("tp-hint").hidden=false;$("tp-hint-main").textContent="按住凝聚诚心，放开掷出";}},1500);}
+function go(){if(document.body.dataset.phase!=="ask")return;var q=($("tp-input").value||"").trim();$("tp-question").textContent="「"+(q||"心中所问")+"」";document.body.dataset.phase="incense";$("tp-ask").hidden=true;$("tp-status").hidden=false;$("tp-question").hidden=false;var bn=$("tp-burner");if(bn)bn.classList.add("is-lit");setTimeout(function(){if(document.body.dataset.phase==="incense"){document.body.dataset.phase="ready";$("tp-hint").hidden=false;$("tp-hint-main").textContent="点按按钮掷出圣杯";}},1500);}
 var g=$("tp-go");if(g)g.addEventListener("click",function(){if(!window.__templeReady)go();});
-var ch=$("tp-chips");if(ch)ch.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("button");if(!t||window.__templeReady)return;$("tp-input").value=t.textContent;go();});})();</script>
+var ch=$("tp-chips");if(ch)ch.addEventListener("click",function(e){var t=e.target.closest&&e.target.closest("button");if(!t||window.__templeReady)return;$("tp-input").value=t.textContent;go();});})();var tb=document.getElementById("tp-throw-btn");if(tb)tb.addEventListener("click",function(){if(window.__templeThrow){window.__templeThrow();return;}tb.disabled=true;tb.textContent="正在加载，请稍等…";var n=0;var iv=setInterval(function(){n++;if(window.__templeThrow){clearInterval(iv);tb.disabled=false;tb.textContent="点按掷出圣杯";window.__templeThrow();}else if(n===20){var e=document.createElement("script");e.src="../assets/temple.js?v=t20";document.body.appendChild(e);}else if(n>100){clearInterval(iv);tb.disabled=false;tb.textContent="网络慢，点此重试掷出";}},200);});</script>
 </body>
 </html>

@@ -20,7 +20,7 @@
   <meta name="twitter:card" content="summary_large_image">
   <style>:root{color-scheme:dark}html{background:#101828}body{background:#101828;margin:0;min-height:100dvh}</style>
   <!-- 撤掷筊 prefetch：与配音首句抢带宽（2026-12-30 声音加载中约10秒） -->
-  <link rel="stylesheet" href="./assets/bundle.css?v=b15">
+  <link rel="stylesheet" href="./assets/bundle.css?v=b17">
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q2" type="image/webp" fetchpriority="high">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
   <script src="./assets/site.js?v=c36" defer></script>
@@ -30,14 +30,10 @@
   <script src="./assets/result-modules.js?v=r7" defer></script>
 <script src="./assets/ai-reading.js?v=a7" defer></script>
   <script src="./assets/vn-enhance.js?v=m39" defer></script>
-  <script src="./assets/queen25d.js?v=q6" defer></script>
   <!-- vn-clips.js 旧循环视频已退役（旧形象与配音口型不同步），改用新形象静态图+口型帧（vn-enhance.js lip）；文件保留备查 -->
   <!-- <script src="./assets/vn-clips.js?v=m4" defer></script> -->
   <script src="./assets/vn-match.js?v=m24" defer></script>
   <script src="./assets/home-frame.js?v=h4" defer></script>
-  <script src="./assets/search-frame.js?v=q1" defer></script>
-  <script src="./assets/session-reset.js?v=x5" defer></script>
-  <script src="./assets/date-select.js?v=d1" defer></script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebSite", "name": "易知阁", "url": "https://yizhige.top/", "inLanguage": "zh-CN"}</script>
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "八字分析需要准备哪些资料？", "acceptedAnswer": {"@type": "Answer", "text": "准备出生年月日、出生时间与性别即可。若不确定出生时辰，可选择「不确定」，时柱会显示待补，其余三柱照常排出。"}}, {"@type": "Question", "name": "免费分析会包含哪些内容？", "acceptedAnswer": {"@type": "Answer", "text": "可先了解四柱、日主、十神、藏干、纳音、神煞与大运的基本排列。单人命盘板块的 AI 文字解读合计每位用户免费 1 次，之后 ¥9.9x/次；掌纹观察另有免费 1 次，之后 ¥9.9x/次；奇门解盘 ¥19.9x/次；完整深批为一次性付费 ¥19.9x；合盘分数免费、完整报告 ¥9.9x。价格后的 x 为几分钱尾数，付款时按页面显示的应付金额支付。"}}, {"@type": "Question", "name": "命盘结果可以作为重大决定依据吗？", "acceptedAnswer": {"@type": "Answer", "text": "命理解读仅供自我探索与娱乐参考，请勿取代专业医疗、法律、财务意见或个人判断。"}}, {"@type": "Question", "name": "我的出生资料会被保存吗？", "acceptedAnswer": {"@type": "Answer", "text": "出生资料会发送至易知阁自己的排盘接口计算，接口只做计算、不存入数据库。使用八字、事业、运势、感情等单人解读服务时（合盘除外），排盘结果（四柱、十神、大运等，不含姓名）和你选的处境选项（感情/工作状态、最近挂心的事，可选「先不说」跳过）还会经易知阁服务器转发给 AI 服务商，用来生成文字解读；处境选项本身不写入浏览器存储，刷新即清除；但付费完整深批的结果文字会保存在服务器（与匿名编号绑定，保留365天，可在结果页随时删除），结果可能反映你选择的处境选项。为了记录免费次数和积分，浏览器本机会保存一个随机生成的匿名用户编号和验证令牌；同一命盘再次查看深批不重复收费，换设备使用同一匿名编号可取回。付费下单时服务器会记录订单（匿名编号、商品、金额、时间），收款通知目前只含金额。浏览器还会保存配音、音效开关偏好，并在本机记住首页新手提示是否已关闭。这些都不含姓名和联系方式，细节见隐私权政策。"}}]}</script>
 </head>
@@ -52,7 +48,7 @@
 
     <main id="home" class="home-main">
       <section class="hero-section" aria-labelledby="hero-title">
-        <div class="hero-heading"><span class="eyebrow">命盘探索 · 个人解读</span><h1 id="hero-title">读懂命盘，<br><em>遇见更好的自己</em></h1><p>从出生的时刻出发，找回属于你的生活节奏。</p><button class="gold-button" type="button" data-open-birth>输入出生资料，免费开始 <span aria-hidden="true">→</span></button></div>
+        <div class="hero-heading"><span class="eyebrow">命盘探索 · 个人解读</span><h1 id="hero-title">读懂命盘，<br><em>遇见更好的自己</em></h1><p>从出生的时刻出发，找回属于你的生活节奏。</p><button class="gold-button" type="button" data-open-birth>输入出生资料，免费开始 <span aria-hidden="true">→</span></button><a class="today-inline" href="./jiaobei-tw/" style="display:inline-block;margin-top:10px;color:#f0c775;font-size:13px">今日状态 · 点开看今日节奏 →</a></div>
         <div class="featured-track" aria-label="命理服务推荐">
           <article class="featured-card featured-one parallax" id="px">
   <div class="layer bg"><img src="/assets/cards/queen-bg.jpg?v=q2" alt=""></div>
@@ -198,5 +194,5 @@ o.style.display='';o.classList.add('open');o.setAttribute('aria-hidden','false')
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-</body>
+<script>/*idle-load*/addEventListener('load',function(){setTimeout(function(){['queen25d.js?v=q6','search-frame.js?v=q1','session-reset.js?v=x5','date-select.js?v=d1'].forEach(function(f){var e=document.createElement('script');e.src='./assets/'+f;document.body.appendChild(e)})},1200)});</script></body>
 </html>

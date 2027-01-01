@@ -622,3 +622,11 @@ body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-eve
 
 .moon .front{background-image:url('/assets/cards/jiaobei-flat.webp?v=s4')}
 .moon .back{background-image:url('/assets/cards/jiaobei-convex.webp?v=s4')}
+
+/* 2027-01-01g ea: 女王慢显形/闪动根治 */
+.tp-intro::before,.tp-intro::after{filter:none!important;animation:none!important}
+.tp-queen{animation:none!important;transition:none!important;opacity:1!important}
+*{transition:none!important}
+.tp-hint{pointer-events:auto}
+#tp-throw-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+body{touch-action:manipulation}

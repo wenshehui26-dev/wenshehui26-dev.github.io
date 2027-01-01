@@ -3,6 +3,7 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
    判定：一平一凸=圣筊；两个都是平面=笑筊；两个都是凸面=阴筊（每个月杯各 50% 随机）
    测试：地址加 ?fast=1 可跳过所有动画和等待 */
 (() => {
+  if (window.__templeInit) return; window.__templeInit = true;
   const $ = id => document.getElementById(id);
   const body = document.body;
   const world = $('temple-world');
@@ -134,7 +135,7 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
   function setHint(mode) {
     if (mode === 'charging') { el.hintMain.textContent = '凝聚诚心中……'; el.hintSub.textContent = '放开即掷出'; }
     else {
-      el.hintMain.textContent = '点按或按住凝聚，放开掷出';
+      el.hintMain.textContent = '点按按钮掷出圣杯';
       el.hintSub.textContent = `第 ${results.length + 1} / 3 次 · ` + (matchMedia('(pointer: coarse)').matches ? '按住屏幕' : '空白键 · 滑鼠 · 触控');
     }
     el.fill.style.width = '0%'; el.ring.style.setProperty('--c', 0);
@@ -148,6 +149,8 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
     else setHint('ready');
   }
   window.__templeReady = true;
+  window.__templeThrow = () => { syncPhase0(); if (phase==='ready') throwMoons(.7); };
+  const syncPhase0 = () => { if (phase==='incense' && body.dataset.phase==='ready') { setHint('ready'); setPhase('ready'); } };
 
   /* ---------- 按住凝聚 / 放开掷出 ---------- */
   const CHARGE_MS = 1600;
@@ -177,6 +180,7 @@ document.addEventListener('contextmenu',e=>{if(!/INPUT|TEXTAREA/.test(e.target.t
   const pressDown = e => { syncPhase(); if (phase !== 'ready' || blocked(e.target)) return; pressAt = performance.now(); startCharge(); if (navigator.vibrate) navigator.vibrate(8); };
   const pressUp = () => { if (phase !== 'charging') return; const held = performance.now() - pressAt; if (held < 260) setTimeout(endCharge, 260 - held); else endCharge(); };
   document.addEventListener('pointerdown', pressDown);
+  document.addEventListener('click', e => { if (phase==='ready' && !blocked(e.target)) throwMoons(.7); });
   document.addEventListener('touchstart', pressDown, { passive: true });
   addEventListener('pointerup', pressUp);
   addEventListener('touchend', pressUp);

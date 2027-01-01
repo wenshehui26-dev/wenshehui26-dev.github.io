@@ -1227,3 +1227,10 @@ select,.vn-input select,.vn-date select{text-shadow:none!important;line-height:1
 .promo-overlay{background:#000000d9!important}
 .fab-wrap{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
 .fab-fortune{padding:6px 12px!important}
+
+/* 2027-01-01g ea录屏: 重影/药丸/闪动根治 */
+*,*::before,*::after{animation-duration:.001s!important;animation-iteration-count:1!important;transition:none!important;text-shadow:none!important}
+.fab-wrap{display:none!important}
+.featured-card,.service-card{transform:none!important;will-change:auto!important}
+
+.ai-loading i,.chart-wait-bar i,.ai-progress i{animation-duration:1s!important;animation-iteration-count:infinite!important}

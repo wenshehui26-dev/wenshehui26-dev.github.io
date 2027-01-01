@@ -34,7 +34,7 @@ html,body{background:var(--ink);color:var(--text);font-family:-apple-system,'Pin
 .sec-b{font-size:.88rem;line-height:1.95;white-space:pre-wrap}
 .verdict{font-size:1.02rem;color:var(--gold-light);line-height:1.8;font-family:'Noto Serif SC',serif}
 .foot{text-align:center;font-size:.65rem;color:var(--muted);padding:1rem 1.5rem;line-height:1.9}
-</style>
+/*ea-fix*/*{animation:none!important;transition:none!important;text-shadow:none!important}.card{background:#13131E!important;position:relative;z-index:1}</style>
 </head>
 <body>
 <div class="wrap">
@@ -158,7 +158,7 @@ function renderReading(rd) {
   let retake = document.getElementById('retake-btn');
   if (invalid) {
     document.querySelectorAll('#result .card').forEach(c => { if (!c.querySelector('#r-verdict')) c.style.display = 'none'; });
-    if (!retake) { retake = document.createElement('button'); retake.id = 'retake-btn'; retake.className = 'btn'; retake.textContent = '重新拍摄'; retake.onclick = () => { document.getElementById('result').style.display = 'none'; document.querySelector('.pick').scrollIntoView({behavior:'smooth',block:'center'}); document.getElementById('file').click(); }; document.getElementById('result').prepend(retake); }
+    if (!retake) { retake = document.createElement('button'); retake.id = 'retake-btn'; retake.className = 'btn'; retake.textContent = '重新拍摄'; retake.onclick = () => { document.getElementById('result').style.display = 'none'; document.querySelector('.pick').scrollIntoView({behavior:'auto',block:'center'}); document.getElementById('file').click(); }; document.getElementById('result').prepend(retake); }
     retake.style.display = 'block';
   } else if (retake) retake.style.display = 'none';
   document.getElementById('r-features').textContent = rd.features || '—';
@@ -177,7 +177,7 @@ async function sha256(str) {
 }
 
 async function readPalm() {
-  if (!imgB64) { showErr('请先拍照或选择一张手掌照片'); const u=document.querySelector('.upload, .drop, label'); if(u){u.scrollIntoView({behavior:'smooth',block:'center'}); u.style.outline='2px solid #e5484d'; setTimeout(()=>u.style.outline='',1600);} return; }
+  if (!imgB64) { showErr('请先拍照或选择一张手掌照片'); const u=document.querySelector('.upload, .drop, label'); if(u){u.scrollIntoView({behavior:'auto',block:'center'}); u.style.outline='2px solid #e5484d'; setTimeout(()=>u.style.outline='',1600);} return; }
   const btn = document.getElementById('go');
   document.getElementById('err').style.display = 'none';
   document.getElementById('result').style.display = 'none';
