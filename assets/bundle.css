@@ -1202,3 +1202,28 @@ select,.vn-input select,.vn-date select,.birth-dialog select{appearance:none;-we
 .fab-wrap.is-compact{opacity:0;transform:translate(-50%,14px);pointer-events:none}
 .fab-wrap.is-compact .fab-fortune{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.fab-wrap{transition:none}}
+
+/* 2027-01-01c 闪动根治（森林真机仍闪）：雨/灯笼无限动画盖女王+每步淡入透底+口型交叉淡化，全停。声音逻辑未动 */
+.dialog-rain,.dialog-lantern,.vn-stage .dialog-rain,.vn-stage .dialog-lantern{display:none!important;animation:none!important}
+.dialog-step,.vn-intro-line{animation:none!important;opacity:1!important;transform:none!important}
+.vn-overlay{background:#000!important}
+.vn-overlay .vn-textbox{background:#0a0d16!important}
+.vn-mouth-frame{transition:none!important}
+.vn-stage.is-entering .vn-host{animation:none!important}
+.featured-card{transition:none!important}
+select,.vn-input select,.vn-date select{text-shadow:none!important;line-height:1.2}
+.ai-lock{margin-top:14px}
+.ai-lock .ai-unlock{margin-top:10px;position:relative;z-index:1}
+.chart-result .pillars span{min-height:64px}
+.faq-list details{padding:2px 0}
+.faq-list summary{min-height:48px;line-height:1.5}
+.faq-list details p{clear:both}
+.fab-wrap{z-index:18}
+/* 2027-01-01c2 独立审查FAIL补：其余闪源全停+药丸下移不压卡文 */
+.vn-echo{animation:none!important;opacity:1!important}
+.vn-say.is-typing::after,.vn-intro-line.is-done::after,.vn-say.is-done::after{animation:none!important}
+.dialog-step.is-asking .vn-input,.dialog-step.is-asking .vn-chips,.dialog-step.is-asking .vn-next{opacity:1!important;transition:none!important}
+.svc-page{animation:none!important;opacity:1!important}
+.promo-overlay{background:#000000d9!important}
+.fab-wrap{bottom:calc(92px + env(safe-area-inset-bottom,0px))!important}
+.fab-fortune{padding:6px 12px!important}
