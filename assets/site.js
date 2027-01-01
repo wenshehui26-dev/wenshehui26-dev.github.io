@@ -3,7 +3,8 @@ const cardData = {
     { tag: '命盘入门', title: '八字命盘解读', image: 'bazi-guide.jpg', text: '用五行视角整理你的天赋与节奏。', icon: '八字', tone: 'amber' },
     { tag: '职涯方向', title: '事业方向分析', image: 'career.jpg', text: '找到适合发挥的方向与步调。', icon: '山', tone: 'blue' },
     { tag: '年度指引', title: '今年运势指引', image: 'year.jpg', text: '整理今年的机会、提醒与选择。', icon: '年', tone: 'rose' },
-    { tag: '一事一问 · ¥19.9x', title: '奇门解盘', image: 'dark-queen.jpg', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' }
+    { tag: '一事一问 · ¥19.9x', title: '奇门解盘', image: 'dark-queen.jpg', text: '心里有件具体的事，按此刻起局看方向。', icon: '奇', tone: 'violet', href: './qimen.html' },
+    { tag: '免费 1 次 · 之后 ¥9.9x', title: '掌纹观察', image: 'palm.jpg', text: '拍照上传手掌，AI 解读三条主线。', icon: '掌', tone: 'rose', href: './shouxiang.html' }
   ],
   love: [
     { tag: '关系探索', title: '感情命盘', image: 'heart.jpg', text: '看见你在关系中的需要与魅力。', icon: '心', tone: 'rose' },
@@ -55,7 +56,9 @@ const promoOverlay = document.getElementById('promo-overlay');
 // 深链直达服务页（#s-xxx，如从 /services/ 落地页点进来）时不弹首访掌纹弹窗：
 // 它 z-index 高于服务介绍层，会盖住介绍标题，用户以为点了没反应。
 // 这里只隐藏、不写 dismissed，回首页刷新仍可看到。
-if (promoOverlay && ((safeStore.get('localStorage', 'promo-dismissed') || safeStore.get('sessionStorage', 'promo-dismissed')) || /^#s-[a-z]+$/.test(location.hash))) {
+const promoDismissedRecently = () => { const t = Number(safeStore.get('localStorage', 'promo-dismissed-at')); return t > 0 && (Date.now() - t) < 7 * 24 * 3600 * 1000; };
+const markPromoDismissed = () => { safeStore.set('localStorage', 'promo-dismissed-at', String(Date.now())); };
+if (promoOverlay && (promoDismissedRecently() || /^#s-[a-z]+$/.test(location.hash))) {
   promoOverlay.classList.remove('open');
   promoOverlay.setAttribute('aria-hidden', 'true');
 }
@@ -141,7 +144,7 @@ document.addEventListener('click', event => {
   if (event.target.closest('[data-dismiss-promo]')) {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    safeStore.set('localStorage', 'promo-dismissed', 'true'); safeStore.set('sessionStorage', 'promo-dismissed', 'true');
+    markPromoDismissed();
   }
   const trigger = event.target.closest('[data-open-birth]');
   if (trigger) openBirth();
@@ -160,7 +163,7 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') {
     promoOverlay?.classList.remove('open');
     promoOverlay?.setAttribute('aria-hidden', 'true');
-    safeStore.set('localStorage', 'promo-dismissed', 'true'); safeStore.set('sessionStorage', 'promo-dismissed', 'true');
+    markPromoDismissed();
     closeBirth();
   }
 });

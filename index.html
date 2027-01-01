@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="./assets/bundle.css?v=b15">
   <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q2" type="image/webp" fetchpriority="high">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c35" defer></script>
+  <script src="./assets/site.js?v=c36" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
   <script src="./assets/service-frame.js?v=s15" defer></script>
@@ -142,11 +142,10 @@
       <div class="promo-actions"><button type="button" data-dismiss-promo>今天先不看</button><button type="button" data-dismiss-promo>关闭</button></div>
     </section>
   </div>
-<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;function mark(){try{localStorage.setItem('promo-dismissed','true');sessionStorage.setItem('promo-dismissed','true')}catch(e){}}function hide(){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true')}
+<script>(function(){var o=document.getElementById('promo-overlay');if(!o)return;function mark(){try{localStorage.setItem('promo-dismissed-at',String(Date.now()))}catch(e){}}function hide(){o.classList.remove('open');o.style.display='none';o.setAttribute('aria-hidden','true')}function recent(){try{var t=Number(localStorage.getItem('promo-dismissed-at'));return t>0&&(Date.now()-t)<7*24*3600*1000}catch(e){return false}}
 o.addEventListener('click',function(e){var t=e.target;if(t.closest&&t.closest('[data-dismiss-promo]')){hide();mark()}else if(t.closest&&t.closest('.promo-cta')){hide();mark()}},true);
-var dismissed=false;try{dismissed=!!(localStorage.getItem('promo-dismissed')||sessionStorage.getItem('promo-dismissed'))}catch(e){}
-if(dismissed||/^#s-[a-z]+$/.test(location.hash))return;
-o.style.display='';o.classList.add('open');o.setAttribute('aria-hidden','false');addEventListener('pageshow',function(){var d=false;try{d=!!localStorage.getItem('promo-dismissed')}catch(e){}if(d)hide()});})();</script>
+if(recent()||/^#s-[a-z]+$/.test(location.hash))return;
+o.style.display='';o.classList.add('open');o.setAttribute('aria-hidden','false');addEventListener('pageshow',function(){if(recent())hide()});})();</script>
   <div class="overlay vn-overlay" id="birth-overlay" aria-hidden="true">
     <button class="vn-close" type="button" data-close-birth aria-label="关闭">×</button>
     <button class="vn-skip" type="button" data-skip-intro>跳过故事 &gt;</button>
