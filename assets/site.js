@@ -21,7 +21,7 @@ function renderCards(id, items) {
   const target = document.getElementById(id);
   if (!target) return;
   const lazy = true; // 全部服务卡图 lazy，首屏带宽让给配音首句
-  target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20261227c25" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
+  target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20270101b" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
 }
 
 renderCards('popular-cards', cardData.popular);
@@ -77,6 +77,8 @@ let goingHome = false;
 let lastFocus = null;
 const birthIsOpen = () => !!(birthOverlay && birthOverlay.classList.contains('open'));
 function doOpenBirth() {
+  const hostImg = document.getElementById('vn-host-img');
+  if (hostImg && !hostImg.getAttribute('src') && hostImg.dataset.src) hostImg.src = hostImg.dataset.src;
   lastFocus = document.activeElement;
   birthOverlay.classList.add('open');
   birthOverlay.setAttribute('aria-hidden', 'false');

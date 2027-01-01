@@ -45,8 +45,7 @@
     + '<div class="svc-body"><span class="svc-tag"></span><h2 id="svc-title"></h2><p class="svc-lead"></p>'
     + '<ul class="svc-fit"></ul>'
     + '<div class="svc-get"><strong>现在你会得到</strong><ul></ul><small class="svc-note"></small></div></div>'
-    + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button>'
-    + '<small>资料只用于排盘与解读，不含姓名发送给 AI。详情见隐私权政策。仅供自我探索参考。</small></div>';
+    + '<div class="svc-foot"><button class="svc-cta" type="button" data-open-birth>开始分析</button></div>';
   document.body.appendChild(page);
   const $ = s => page.querySelector(s);
   const cta = $('.svc-cta');
@@ -59,7 +58,7 @@
     const s = SERVICES[key];
     curKey = key;
     page.style.setProperty('--acc', s.acc);
-    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}?v=20261221q4')`);
+    page.style.setProperty('--svc-photo', `url('/assets/cards/${s.img}?v=20270101b')`);
     page.dataset.key = key;
     $('.svc-tag').textContent = s.tag;
     $('#svc-title').textContent = s.title;
