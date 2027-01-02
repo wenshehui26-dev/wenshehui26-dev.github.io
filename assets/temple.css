@@ -630,3 +630,13 @@ body.temple-page::before{content:"";position:fixed;inset:0;z-index:0;pointer-eve
 .tp-hint{pointer-events:auto}
 #tp-throw-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 body{touch-action:manipulation}
+
+/* 20270102f 圣杯页今日状态盒（进今日运势先看到今日内容，再入庙掷筊） */
+.tp-today{display:flex;flex-direction:column;gap:2px;box-sizing:border-box;width:min(92vw,420px);margin:0 0 18px;padding:11px 14px;border:1px solid #c98a2e99;border-radius:16px;background:linear-gradient(145deg,#2b1245e6,#12071fe6 70%);color:#f5e9d0;text-align:left;box-shadow:0 10px 24px #00000080}
+.tp-today .today-head{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tp-today .today-head b{color:#f0c775;font-size:15px;letter-spacing:.06em}
+.tp-today .today-head small{color:#ffffffb3;font-size:11px}
+.tp-today .today-line{font-size:13px;line-height:1.5;font-weight:600}
+.tp-today .today-meta{color:#ffffffcc;font-size:12px;line-height:1.5}
+.tp-title{margin-top:16vh!important}
+.tp-desc{margin-bottom:16px}
