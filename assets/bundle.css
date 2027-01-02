@@ -1274,3 +1274,13 @@ html{scroll-behavior:auto!important}
 .bottom-nav .bottom-item{height:54px!important;padding:5px 0!important;gap:2px!important;overflow:visible!important}
 .bottom-nav .bottom-item .nav-label{max-height:none!important;opacity:1!important;line-height:14px!important;overflow:visible!important}
 .bottom-nav.is-compact .bottom-item{height:54px!important}
+
+/* 20270102f 今日状态盒恢复显示（流程内，不再悬浮遮挡） */
+.today-section{padding:6px 16px 2px;scroll-margin-top:120px}
+.today-box{display:flex;flex-direction:column;gap:3px;box-sizing:border-box;padding:12px 14px;border:1px solid #c98a2e99;border-radius:16px;background:linear-gradient(145deg,#2b1245f2,#12071ff5 70%);color:#f5e9d0;box-shadow:0 10px 24px #00000066}
+.today-head{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.today-head b{color:#f0c775;font-size:15px;letter-spacing:.06em}
+.today-head small{color:#ffffffb3;font-size:11px}
+.today-line{font-size:13px;line-height:1.5;font-weight:600}
+.today-meta{color:#ffffffcc;font-size:12px;line-height:1.5}
+.today-more{color:#f0c775;font-weight:700;text-decoration:none}
