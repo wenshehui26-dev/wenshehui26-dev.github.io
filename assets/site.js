@@ -1,5 +1,6 @@
 const cardData = {
   popular: [
+    { tag: '免费看综合分 · ¥19.9x 解锁四张', title: '2027 年度节奏海报', image: 'year.jpg', text: '年度综合、十二个月、十年走势、隐藏天赋，可保存分享。', icon: '报', tone: 'violet', href: './poster.html' },
     { tag: '命盘入门', title: '八字命盘解读', image: 'bazi-guide.jpg', text: '用五行视角整理你的天赋与节奏。', icon: '八字', tone: 'amber' },
     { tag: '职涯方向', title: '事业方向分析', image: 'career.jpg', text: '找到适合发挥的方向与步调。', icon: '山', tone: 'blue' },
     { tag: '年度指引', title: '今年运势指引', image: 'year.jpg', text: '整理今年的机会、提醒与选择。', icon: '年', tone: 'rose' },

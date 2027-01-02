@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<script>if(location.protocol==="http:"&&location.hostname!=="localhost"&&location.hostname!=="127.0.0.1")location.replace("https://"+location.host+location.pathname+location.search+location.hash);</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#170a2b">
+<meta name="description" content="输入出生资料，免费看 2027 年度综合节奏指数，解锁四张可保存分享的年度节奏海报：年度综合、十二个月、十年走势、隐藏天赋。">
+<title>2027 年度节奏海报｜易知阁</title>
+<link rel="canonical" href="https://yizhige.top/poster.html">
+<link rel="icon" href="./favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="易知阁">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="2027 年度节奏海报｜易知阁">
+<meta property="og:description" content="免费看年度综合节奏指数，¥19.9x 解锁四张海报，可保存分享。">
+<meta property="og:url" content="https://yizhige.top/poster.html">
+<style>
+:root{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:#170a2b;color:#f3e9d2;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+main{max-width:520px;margin:0 auto;padding:18px 16px 48px}
+a{color:#f0c775}
+.top{display:flex;justify-content:space-between;align-items:center;padding:4px 0 10px}
+.wordmark{font-size:20px;font-weight:700;text-decoration:none}
+h1{font-size:30px;margin:14px 0 8px;color:#ffd230}
+.lede{color:#d9c9a8;line-height:1.7;margin:0 0 6px}
+.price{color:#f0c775;font-weight:700}
+.card{background:#22103d;border:1px solid rgba(196,146,42,.45);border-radius:16px;padding:18px;margin:16px 0}
+label{display:block;font-size:14px;color:#d9c9a8;margin:12px 0 6px}
+input,select{width:100%;min-height:46px;border-radius:10px;border:1px solid rgba(240,199,117,.4);background:#170a2b;color:#f3e9d2;padding:10px;font-size:16px}
+.row{display:flex;gap:8px}.row>*{flex:1}
+button.primary,.save-btn{display:block;width:100%;min-height:50px;margin-top:16px;border:0;border-radius:999px;background:linear-gradient(145deg,#e8b04b,#c4922a);color:#2a1a05;font-size:17px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;line-height:50px}
+button.primary:disabled{opacity:.55}
+#status{min-height:1.6em;color:#f0c775;line-height:1.6}
+.poster-item{margin:22px 0}
+.poster-item h3{color:#f0c775;margin:0 0 10px}
+.poster-item img,#free-img{width:100%;height:auto;border-radius:14px;border:1px solid rgba(196,146,42,.5);display:block}
+.hint{color:#9b8ab5;font-size:13px;text-align:center}
+small.note{color:#9b8ab5;line-height:1.7;display:block;margin-top:14px}
+#pay-modal{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.85)}
+#pay-modal[hidden]{display:none}
+.pay-box{position:relative;width:min(340px,92vw);max-height:92vh;overflow:auto;padding:24px 20px;border:1px solid #ffd230;border-radius:16px;background:#1a1a2e;text-align:center}
+#pay-close{position:absolute;top:8px;right:10px;border:0;background:none;color:#ffffff99;font-size:20px;cursor:pointer}
+#pay-title{font-size:18px;font-weight:700;margin-bottom:6px}
+#pay-sub{color:#ffffff99;font-size:12px;min-height:1em}
+#pay-tip{color:#ffffffb3;font-size:13px;line-height:1.7;text-align:left}
+#pay-btn{margin-top:12px;padding:12px 18px;border:0;border-radius:10px;background:#ffd230;color:#1a1205;font-weight:800;font-size:15px;cursor:pointer;width:100%}
+</style>
+</head>
+<body>
+<main>
+  <div class="top"><a class="wordmark" href="./">✦ 易知阁</a><a href="./#pricing">价格说明</a></div>
+  <h1>2027 年度节奏海报</h1>
+  <p class="lede">输入出生资料，先<b>免费</b>看你的 2027 年度综合节奏指数；<span class="price">¥19.9x</span> 解锁四张高清海报（年度综合 / 十二个月 / 十年走势 / 隐藏天赋），1080×1440 可保存分享。价格后的 x 为几分钱尾数，按页面显示的应付金额支付。排盘只出分，不占免费解读次数。</p>
+
+  <form class="card" id="poster-form">
+    <label for="display-name">称呼（可不填，会写在海报上）</label>
+    <input id="display-name" maxlength="12" placeholder="例如：小林" autocomplete="off">
+    <label>出生日期（公历）</label>
+    <div class="row">
+      <select id="birth-year" aria-label="出生年"></select>
+      <select id="birth-month" aria-label="出生月"></select>
+      <select id="birth-day" aria-label="出生日"></select>
+    </div>
+    <label for="birth-hour">出生时辰</label>
+    <select id="birth-hour">
+      <option value="不确定">不确定</option>
+      <option>子时</option><option>丑时</option><option>寅时</option><option>卯时</option>
+      <option>辰时</option><option>巳时</option><option>午时</option><option>未时</option>
+      <option>申时</option><option>酉时</option><option>戌时</option><option>亥时</option>
+    </select>
+    <label for="gender">性别（推算大运分段用）</label>
+    <select id="gender">
+      <option value="">先不说</option>
+      <option value="女性">女性</option>
+      <option value="男性">男性</option>
+    </select>
+    <button class="primary" id="submit-btn" type="submit">免费看我的综合分 →</button>
+    <p id="status" role="status"></p>
+    <small class="note">出生资料发送至易知阁排盘接口计算；解锁时排盘结果（不含称呼）经服务器转发给 AI 生成海报文案。海报图只保存在你的手机，服务器不存图。指数为传统文化节奏参考，非预测；内容仅供自我探索与娱乐参考。</small>
+  </form>
+
+  <section class="card" id="free-box" hidden>
+    <h3 style="color:#f0c775;margin-top:0">免费预览 · 年度综合</h3>
+    <img id="free-img" alt="2027 年度综合节奏海报免费预览，综合分可见，四维模糊">
+    <div id="unlock-box">
+      <button class="primary" id="unlock-btn" type="button">解锁四张海报 · ¥19.9x</button>
+      <p class="hint">已有深批积分可直接抵用；同一命盘再次查看不重复收费（本机保存）。生成失败自动退回积分。</p>
+    </div>
+  </section>
+
+  <section id="posters" aria-live="polite"></section>
+
+  <small class="note"><a href="./">← 回易知阁首页</a> · <a href="./terms-tw/">使用条款</a> · <a href="./privacy-tw/">隐私权政策</a></small>
+</main>
+
+<div id="pay-modal" hidden role="dialog" aria-modal="true" aria-label="付款">
+  <div class="pay-box">
+    <button id="pay-close" type="button" aria-label="关闭">✕</button>
+    <div id="pay-title"></div>
+    <div id="pay-sub"></div>
+    <p id="pay-tip"></p>
+    <button id="pay-btn" type="button" hidden></button>
+  </div>
+</div>
+<script src="./assets/poster.js?v=p1"></script>
+</body>
+</html>
