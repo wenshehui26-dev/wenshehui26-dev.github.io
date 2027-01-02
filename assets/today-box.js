@@ -25,6 +25,7 @@
   document.body.appendChild(m);
   function open() { m.classList.add('open'); }
   function close() { m.classList.remove('open'); }
+  var pillDate=document.querySelector('[data-today-pill-date]'); if(pillDate) pillDate.textContent=(now.getMonth()+1)+'/'+now.getDate()+'周'+week+'·'+stem+branch+'日';
   document.querySelectorAll('[data-today-open]').forEach(function (b) { b.addEventListener('click', open); });
   m.addEventListener('click', function (e) { if (e.target === m || e.target.closest('[data-today-close]')) close(); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') close(); });
