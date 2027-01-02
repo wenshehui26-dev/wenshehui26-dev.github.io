@@ -6,6 +6,8 @@
 <title>掌纹观察 · AI掌纹解读 - 易知阁</title>
 <meta name="description" content="掌纹观察：拍照上传手掌，AI 解读生命线、智慧线、感情线，每位用户免费 1 次 · 之后 ¥9.9x/次，仅供娱乐参考。">
 <link rel="canonical" href="https://yizhige.top/shouxiang.html">
+<meta http-equiv="Cache-Control" content="no-cache">
+<link rel="preconnect" href="https://api.yizhige.top">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--gold:#C4922A;--gold-light:#E2C06A;--ink:#080810;--card:#13131E;--card2:#1A1A28;--border:rgba(196,146,42,0.18);--border2:rgba(196,146,42,0.4);--text:#EAE4D8;--muted:#8a847c}
@@ -113,6 +115,8 @@ function setHand(h){ hand=h; document.getElementById('h-left').className='hand-b
 function onPick(inp) {
   const f = inp.files && inp.files[0];
   if (!f) return;
+  // 选图即预热 API 连接（TLS 先建好），确认免费次数时少等一程；只读探活不扣次
+  try { fetch(API + '/order-status?id=warm', { method: 'GET' }).catch(() => {}); } catch (_) {}
   const url = URL.createObjectURL(f);
   const img = new Image();
   img.onload = () => {
@@ -121,7 +125,7 @@ function onPick(inp) {
     const c = document.createElement('canvas');
     c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-    const dataUrl = c.toDataURL('image/jpeg', 0.82);
+    const dataUrl = c.toDataURL('image/jpeg', 0.75);
     imgB64 = dataUrl.split(',')[1];
     const pv = document.getElementById('preview');
     pv.src = dataUrl; pv.style.display = 'block';
@@ -207,7 +211,7 @@ async function readPalm() {
     if (r.status === 429) { _done(); showErr('今天的免费名额已用完，请明天再来'); return; }
     if (!r.ok) throw new Error('http ' + r.status);
     grant = (await r.json()).grant; btn.innerHTML = '✦ &nbsp;解读中，请稍候…';
-  } catch (e) { _done(); showErr(e && e.name === 'AbortError' ? '网络太慢，已超时，请重试' : '网络错误，请重试'); return; }
+  } catch (e) { _done(); showErr(e && e.name === 'AbortError' ? '网络太慢，确认免费次数已超时。请换个网络再点一次；若提示免费已用完，联系客服 3572858243@qq.com' : '网络错误，请重试'); return; }
 
   document.getElementById('loading').style.display = 'block';
   try {

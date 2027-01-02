@@ -36,18 +36,15 @@
     if (e.gamma == null) return;
     setTarget(e.gamma / 30, (e.beta - 45) / 30);
   });
-  window.addEventListener('scroll', () => {
-    const r = cards[0].getBoundingClientRect();
-    const p = (r.top + r.height / 2) / innerHeight;
-    scrollY2 = (p - 0.5) * 2 * 0.3;
-  }, { passive: true });
+  let scrollingUntil = 0;
+  window.addEventListener('scroll', () => { scrollingUntil = performance.now() + 180; }, { passive: true }); // 滚动中冻结视差，防重影（2027-01-02）
 
   function resize(item) {
     if (!item.canvas) return;
     item.canvas.width = item.root.clientWidth + 40;
     item.canvas.height = item.root.clientHeight + 40;
     item.parts = [];
-    for (let i = 0; i < 70; i++) {
+    for (let i = 0; i < 28; i++) {
       item.parts.push({ x: Math.random() * item.canvas.width, y: Math.random() * item.canvas.height, r: Math.random() * 2.2 + 0.8, s: Math.random() * 0.3 + 0.08, a: Math.random() * 0.6 + 0.25, ph: Math.random() * 6.28 });
     }
   }
@@ -57,9 +54,9 @@
   const t0 = performance.now();
   function frame(now) {
     requestAnimationFrame(frame);
-    if (reduce) return;
+    if (reduce || performance.now() < scrollingUntil) return;
     cx += (tx - cx) * 0.08;
-    cy += ((ty + scrollY2) - cy) * 0.08;
+    cy += (ty - cy) * 0.08;
     const t = ((now || t0) - t0) / 1000;
     for (const item of layers) {
       if (!item.visible) continue;

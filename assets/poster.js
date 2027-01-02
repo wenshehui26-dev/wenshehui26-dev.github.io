@@ -338,12 +338,21 @@
       el.hidden = false;
       var begin = async function () {
         clearInterval(poll); clearInterval(tick);
-        title.textContent = '正在生成订单…'; sub.textContent = ''; tip.textContent = ''; btn.hidden = true;
+        title.textContent = '正在生成订单…'; sub.textContent = '已等待 0 秒'; tip.textContent = '网络慢时请稍候，不要重复点击'; btn.hidden = true;
         var r, d;
+        var _t0 = Date.now();
+        var _wait = setInterval(function () { sub.textContent = '已等待 ' + Math.floor((Date.now() - _t0) / 1000) + ' 秒'; }, 1000);
         try {
-          r = await fetch(API + '/create-order', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), product: 'newyear_poster' }) });
-          d = await r.json().catch(function () { return {}; });
-        } catch (e) { title.textContent = '网络错误'; tip.textContent = '网络不稳，请重试。'; btn.hidden = false; btn.textContent = '重试'; btn.onclick = begin; return; }
+          for (var attempt = 0; ; attempt++) {
+            try {
+              var _c = new AbortController(); var _tm = setTimeout(function () { _c.abort(); }, 8000);
+              r = await fetch(API + '/create-order', { method: 'POST', headers: headers(), body: JSON.stringify({ userId: getUserId(), product: 'newyear_poster' }), signal: _c.signal });
+              d = await r.json().catch(function () { return {}; });
+              clearTimeout(_tm); break;
+            } catch (e) { clearTimeout(_tm); if (attempt >= 2) throw e; tip.textContent = '网络慢，正在重试生成订单…'; }
+          }
+        } catch (e) { clearInterval(_wait); title.textContent = '网络错误'; tip.textContent = '网络不稳，请重试。'; btn.hidden = false; btn.textContent = '重试'; btn.onclick = begin; return; }
+        clearInterval(_wait);
         if (r.status === 409) { title.textContent = '下单繁忙'; tip.textContent = '请 ' + (d.retry_after || 30) + ' 秒后重试。'; btn.hidden = false; btn.textContent = '重试'; btn.onclick = begin; return; }
         if (r.status === 429) { title.textContent = '操作太频繁'; tip.textContent = '今天下单次数过多，请明天再试。'; return; }
         if (!r.ok) { title.textContent = '下单失败'; tip.textContent = String(d.error || r.status); btn.hidden = false; btn.textContent = '重试'; btn.onclick = begin; return; }

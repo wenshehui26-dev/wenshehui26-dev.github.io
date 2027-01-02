@@ -393,9 +393,12 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
   };
   track.addEventListener('pointerdown', pause);
   track.addEventListener('wheel', pause, { passive: true });
+  // 用户竖滚页面/弹窗开着时不横滚轮播，防滚动重影与抢画面（2027-01-02）
+  addEventListener('touchmove', pause, { passive: true });
+  addEventListener('scroll', pause, { passive: true });
   // 2026-12-22 森林:三张大图要轮动,恢复自动滚动
   setInterval(() => {
-    if (paused || document.hidden) return;
+    if (paused || document.hidden || document.querySelector('.promo-overlay.open,.overlay.open')) return;
     const card = track.querySelector('.featured-card');
     if (!card) return;
     const step = card.getBoundingClientRect().width + 4;

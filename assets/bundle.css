@@ -1245,3 +1245,10 @@ select,.vn-input select,.vn-date select{text-shadow:none!important;line-height:1
 .vn-textbox:has(.dialog-step:not([data-step="0"]):not([hidden])) .privacy-hint{display:none!important}
 .privacy-hint{font-size:11px!important;opacity:.75}
 .vn-host{background:#140826}
+
+/* 2027-01-02 deep-fix: 底栏不压卡文/滚动重影合成隔离 */
+html{scroll-padding-bottom:96px}
+.featured-card,.service-card{contain:paint}
+.parallax .layer{backface-visibility:hidden}
+.bottom-nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:4px}
+.bottom-nav .bottom-item{height:46px}
