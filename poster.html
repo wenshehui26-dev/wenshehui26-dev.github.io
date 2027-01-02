@@ -19,7 +19,7 @@
 <meta property="og:url" content="https://yizhige.top/poster.html">
 <style>
 :root{color-scheme:dark}
-*{box-sizing:border-box}
+*{box-sizing:border-box}@view-transition{navigation:none}html,body{overflow-x:clip}
 body{margin:0;background:#170a2b;color:#f3e9d2;font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
 main{max-width:520px;margin:0 auto;padding:18px 16px 48px}
 a{color:#f0c775}
@@ -31,7 +31,7 @@ h1{font-size:30px;margin:14px 0 8px;color:#ffd230}
 .card{background:#22103d;border:1px solid rgba(196,146,42,.45);border-radius:16px;padding:18px;margin:16px 0}
 label{display:block;font-size:14px;color:#d9c9a8;margin:12px 0 6px}
 input,select{width:100%;min-height:46px;border-radius:10px;border:1px solid rgba(240,199,117,.4);background:#170a2b;color:#f3e9d2;padding:10px;font-size:16px}
-.row{display:flex;gap:8px}.row>*{flex:1}
+.row{display:flex;gap:8px}.row>*{flex:1 1 0;min-width:0}.card{overflow:hidden}label{line-height:1.5}
 button.primary,.save-btn{display:block;width:100%;min-height:50px;margin-top:16px;border:0;border-radius:999px;background:linear-gradient(145deg,#e8b04b,#c4922a);color:#2a1a05;font-size:17px;font-weight:800;cursor:pointer;text-align:center;text-decoration:none;line-height:50px}
 button.primary:disabled{opacity:.55}
 #status{min-height:1.6em;color:#f0c775;line-height:1.6}

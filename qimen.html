@@ -212,28 +212,29 @@ async function submitQimen() {
 
   const btn = document.getElementById('go');
   btn.disabled = true;
-  /* 未付款不报推演: 先确认次数, 403走付款, 付后重进才显示推演 */
-  const _paidOnce = !!window.__qimenPaid; window.__qimenPaid = false;
-  document.getElementById('loading').innerHTML = _paidOnce ? '正在起局推演…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 20–40 秒，请勿关闭页面</span>' : '正在确认次数…';
-  if (!_paidOnce) setTimeout(() => { const l = document.getElementById('loading'); if (l.style.display !== 'none' && btn.disabled) l.innerHTML = '正在起局推演…<br><span style="font-size:.7rem;color:var(--muted)">通常需要 20–40 秒，请勿关闭页面</span>'; }, 4000);
-  document.getElementById('loading').style.display = 'block';
+  /* 20270102d: 不再串行预查/user-info(慢一程,且付费暂停时无次数误弹付款);
+     直接调/qimen,后端403 limit_reached仍走付款窗,付费口径不变 */
+  const _t0 = Date.now();
+  const _loadEl = document.getElementById('loading');
+  const _tick = () => { const sec = Math.floor((Date.now()-_t0)/1000);
+    const stage = sec < 8 ? '正在起局排盘…' : sec < 25 ? '正在推演盘面…' : '正在生成解读,快好了…';
+    _loadEl.innerHTML = stage + '<br><span style="font-size:.75rem;color:var(--muted)">已等待 ' + sec + ' 秒 · 通常 20–45 秒,请勿关闭页面</span>'; };
+  _tick(); const _timer = setInterval(_tick, 1000);
+  _loadEl.style.display = 'block';
   document.getElementById('result').style.display = 'none';
   document.getElementById('err').style.display = 'none';
-
+  _loadEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  const _ctrl = ('AbortController' in window) ? new AbortController() : null;
+  const _kill = _ctrl ? setTimeout(() => _ctrl.abort(), 100000) : null;
   try {
-    if (!_paidOnce) {
-      try {
-        const ir = await fetch(API + '/user-info?userId=' + encodeURIComponent(getUserId()), { headers: authHeaders() });
-        const info = await ir.json().catch(() => ({}));
-        if (ir.ok && !(Number(info.qimen_credits) > 0)) { document.getElementById('loading').style.display = 'none'; btn.disabled = false; openPay('qimen'); return; }
-      } catch (_) { /* 查不到就走原流程 */ }
-    }
     const r = await fetch(API + '/qimen', {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({ userId: getUserId(), t, question })
+      body: JSON.stringify({ userId: getUserId(), t, question }),
+      signal: _ctrl ? _ctrl.signal : undefined
     });
     const d = await r.json().catch(() => ({}));
+    clearInterval(_timer); if (_kill) clearTimeout(_kill);
     document.getElementById('loading').style.display = 'none';
     btn.disabled = false;
 
@@ -251,9 +252,10 @@ async function submitQimen() {
     res.style.display = 'block';
     res.scrollIntoView({ behavior: 'smooth', block: 'start' });
   } catch (e) {
+    clearInterval(_timer); if (_kill) clearTimeout(_kill);
     document.getElementById('loading').style.display = 'none';
     btn.disabled = false;
-    showErr('网络错误，请重试');
+    showErr(e && e.name === 'AbortError' ? '推演超时(100秒),请稍后重试' : '网络错误，请重试');
   }
 }
 

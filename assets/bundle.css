@@ -1259,3 +1259,11 @@ html{scroll-padding-bottom:96px}
 /* 20270102c 隐私小字不截箭头点击 */
 .vn-overlay .privacy-hint{pointer-events:none!important}
 .vn-next{z-index:5}
+
+/* 20270102d 六项修复: 底栏下滚隐藏不压价格/去blur重影/过渡叠画 */
+@view-transition{navigation:none}
+html{scroll-padding-bottom:120px}
+.bottom-nav{transition:transform .25s ease!important}
+.bottom-nav.is-compact{transform:translate(-50%,calc(100% + 20px))!important}
+.parallax .bg-soft img{filter:brightness(.45) saturate(1.1)!important}
+#pricing{padding-bottom:90px}
