@@ -1284,3 +1284,19 @@ html{scroll-behavior:auto!important}
 .today-line{font-size:13px;line-height:1.5;font-weight:600}
 .today-meta{color:#ffffffcc;font-size:12px;line-height:1.5}
 .today-more{color:#f0c775;font-weight:700;text-decoration:none}
+
+/* 20270102g 今日状态弹窗+长按菜单禁用 */
+html,body{-webkit-touch-callout:none}
+body *:not(input):not(textarea):not(select){-webkit-user-select:none;user-select:none}
+img{-webkit-user-drag:none}
+.today-modal{display:none;position:fixed;inset:0;z-index:120;background:#000000d9;align-items:center;justify-content:center;padding:18px}
+.today-modal.open{display:flex}
+.today-dialog{width:min(100%,400px);padding:22px;border-radius:20px;border:1px solid #c98a2e99;background:linear-gradient(145deg,#2b1245,#12071f 70%);color:#f5e9d0;box-shadow:0 18px 50px #000c}
+.today-dialog .today-head{display:flex;gap:8px;align-items:center;white-space:nowrap}
+.today-dialog .today-head b{color:#f0c775;font-size:19px}
+.today-dialog .today-head small{color:#ffffffb3;font-size:12px}
+.today-dialog .today-line{display:block;margin:14px 0 8px;font-size:16px;line-height:1.6;font-weight:600}
+.today-dialog .today-meta{display:block;color:#ffffffcc;font-size:14px;line-height:1.7}
+.today-dialog .today-actions{display:flex;gap:10px;margin-top:18px}
+.today-dialog .today-actions a,.today-dialog .today-actions button{flex:1;display:flex;align-items:center;justify-content:center;min-height:50px;border-radius:12px;font-size:15px;text-decoration:none;border:1px solid #c98a2e88;background:transparent;color:#f0c775}
+.today-dialog .today-actions a{background:#c4922a;color:#2a1a05;font-weight:700;border:0}
