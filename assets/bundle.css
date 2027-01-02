@@ -1303,3 +1303,6 @@ img{-webkit-user-drag:none}
 
 /* 今日状态悬浮药丸（2027-01-02h 恢复截图状态） */
 .today-pill{position:absolute;left:24px;bottom:44px;z-index:6;display:flex;align-items:center;gap:7px;min-height:44px;padding:9px 18px;border-radius:999px;border:1px solid #c98a2e99;background:#1c0f33e6;color:#f5e9d0;font-size:15px;box-shadow:0 10px 24px #0009;white-space:nowrap;cursor:pointer}.today-pill b{color:#f0c775;letter-spacing:.04em}
+
+/* 20270102i 药丸不截断不压字+女王alt不露 */
+.layer img{color:transparent;font-size:0}.today-pill{left:16px;max-width:calc(100vw - 32px);font-size:14px;padding:9px 14px;overflow:visible}.parallax .feature-copy{bottom:152px}
