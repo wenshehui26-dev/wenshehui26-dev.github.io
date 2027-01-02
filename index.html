@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <meta name="theme-color" content="#101828">
   <meta http-equiv="Cache-Control" content="no-cache">
-  <!-- build 20270102b -->
+  <!-- build 20270102c -->
   <meta name="description" content="以温柔、清晰的方式阅读你的八字命盘与人生节奏。">
   <title>易知阁｜八字、爱情运、财运与合盘</title>
   <link rel="canonical" href="https://yizhige.top/">
@@ -42,12 +42,13 @@
 .promo-actions{display:flex;justify-content:space-between;padding-top:14px}
 .promo-actions button{min-height:48px;padding:0 22px;border:0;border-radius:8px;color:#a1a1aa;background:transparent;font-size:14px}
 .promo-actions button:last-child{background:#3f3f46;color:#f4f4f5}
-.overlay{display:none}</style>
+.overlay{display:none}.vn-input input[type=date]{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}.vn-date{display:grid;grid-template-columns:1.35fr 1fr 1fr;gap:8px;padding-right:72px}.vn-date select{min-height:48px;font-size:16px;background:#101828;color:#f5e9d0}</style>
   <!-- 撤掷筊 prefetch：与配音首句抢带宽（2026-12-30 声音加载中约10秒） -->
-  <link rel="preload" as="style" href="./assets/bundle.css?v=b20" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="./assets/bundle.css?v=b20"></noscript>
-  <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q2" type="image/webp" fetchpriority="high"><link rel="preconnect" href="https://api.yizhige.top"><link rel="preload" as="image" href="/assets/cards/host-welcome.jpg?v=20261227q6" fetchpriority="high"><link rel="preload" as="audio" href="/assets/voice/intro-1.mp3?v=20261229v2" fetchpriority="low">
+  <link rel="preload" as="style" href="./assets/bundle.css?v=b21" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="./assets/bundle.css?v=b21"></noscript>
+  <link rel="preload" as="image" href="/assets/cards/queen-layer.webp?v=q2" type="image/webp" fetchpriority="high"><link rel="preconnect" href="https://api.yizhige.top"><link rel="preload" as="image" href="/assets/cards/host-welcome.jpg?v=20261227q6" fetchpriority="high">
   <!-- vn-clips.css 随旧循环视频一并退役 -->
-  <script src="./assets/site.js?v=c40" defer></script>
+  <script src="./assets/date-select.js?v=d2" defer></script>
+  <script src="./assets/site.js?v=c41" defer></script>
   <script src="./assets/jieqi.js?v=j1" defer></script>
   <script src="./assets/chart-fix.js?v=c3" defer></script>
   <script src="./assets/service-frame.js?v=s15" defer></script>
@@ -145,7 +146,7 @@
       <p>以传统智慧为灵感，陪你整理人生的线索。</p>
       <div class="footer-links"><a href="./services/bazi/">八字命盘</a><a href="./services/heart/">感情命盘</a><a href="./services/match/">关系合盘</a><a href="./services/wealth/">财富节奏</a><a href="./services/career/">事业方向</a><a href="./services/year/">今年运势</a><a href="./services/timing/">缘分时机</a><a href="./services/path/">职涯命盘</a><a href="./services/balance/">五行平衡</a><a href="./poster.html">2027 年度节奏海报</a><a href="./shouxiang.html">掌纹观察 · 免费1次</a><a href="./jiaobei-tw/">掷筊问心</a><a href="./terms-tw/">使用条款</a><a href="./privacy-tw/">隐私权政策</a></div>
       <p class="footer-note">命理解读仅供娱乐与自我探索参考，并非专业建议。</p>
-      <small>© <span id="copyright-year">2027</span> 易知阁 · 版本 20270102b</small><script>document.getElementById("copyright-year").textContent=new Date().getFullYear();</script>
+      <small>© <span id="copyright-year">2027</span> 易知阁 · 版本 20270102c</small><script>document.getElementById("copyright-year").textContent=new Date().getFullYear();</script>
     </footer>
 
     <div class="fab-wrap"><a class="fab-fortune" href="./jiaobei-tw/" aria-label="今日状态，点开看今日指引"><span class="fab-head"><b>今日状态</b></span><span class="fab-line">点开看今日节奏 →</span></a></div>
@@ -189,7 +190,7 @@ show();addEventListener('hashchange',function(){if(/^#s-[a-z]+$/.test(location.h
       <form id="birth-form" class="guided-form" autocomplete="off" hidden>
         <div class="dialog-step" data-step="0">
           <p class="dialog-say vn-say" data-voice-key="ask" data-voice="/assets/voice/q-0.mp3?v=20261229v2">要不要让我看看，你的命盘里藏着什么？先告诉我，你是哪天出生的呀？</p>
-          <div class="vn-input"><label class="vn-field-hint" for="birth-date">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2027-12-31"></div>
+          <div class="vn-input"><label class="vn-field-hint">出生日期（公历）：依次选择年、月、日</label><input id="birth-date" name="birthDate" type="date" required max="2027-12-31"></div>
           <button type="button" class="vn-next" data-next aria-label="继续">→</button>
         </div>
         <div class="dialog-step" data-step="1" hidden>
@@ -219,5 +220,5 @@ show();addEventListener('hashchange',function(){if(/^#s-[a-z]+$/.test(location.h
   </div>
 
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<script>/*idle-load*/addEventListener('load',function(){setTimeout(function(){['queen25d.js?v=q7','search-frame.js?v=q1','date-select.js?v=d1'].forEach(function(f){var e=document.createElement('script');e.src='./assets/'+f;document.body.appendChild(e)})},1200);setTimeout(function(){['host-mouth-half.jpg','host-mouth-open.jpg','host-reading.jpg'].forEach(function(f){var i=new Image();i.src='/assets/cards/'+f+'?v=20261227q6'})},1200)});</script></body>
+<script>/*idle-load*/addEventListener('load',function(){setTimeout(function(){['queen25d.js?v=q7','search-frame.js?v=q1'].forEach(function(f){var e=document.createElement('script');e.src='./assets/'+f;document.body.appendChild(e)})},1200);setTimeout(function(){['host-mouth-half.jpg','host-mouth-open.jpg','host-reading.jpg'].forEach(function(f){var i=new Image();i.src='/assets/cards/'+f+'?v=20261227q6'})},1200)});</script></body>
 </html>

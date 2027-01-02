@@ -58,11 +58,11 @@
       src.dispatchEvent(new Event('change', { bubbles: true }));
       busy = false;
     };
-    const pull = () => {
+    const pull = (force) => {
       const mt = /^(\d{4})-(\d{2})-(\d{2})$/.exec(src.value || '');
       if (mt) {
         ys.value = String(+mt[1]); ms.value = String(+mt[2]); fillDays(); ds.value = String(+mt[3]);
-      } else {
+      } else if (force || !(ys.value && ms.value && ds.value)) {
         ys.value = ''; ms.value = ''; fillDays(); ds.value = '';
       }
       showErr('');
@@ -75,11 +75,11 @@
     src.addEventListener('change', () => { if (!busy) pull(); });
 
     // 程序清空 / 重置了日期（合盘重新开始、再次打开资料对话）→ 下拉跟着回到空白
-    if (src.form) src.form.addEventListener('reset', () => setTimeout(pull, 0));
+    if (src.form) src.form.addEventListener('reset', () => setTimeout(() => pull(true), 0));
     const step = src.closest('.dialog-step');
     if (step) new MutationObserver(() => { if (!step.hidden) pull(); }).observe(step, { attributes: true, attributeFilter: ['hidden'] });
     const ov = document.getElementById('birth-overlay');
-    if (ov) new MutationObserver(() => { if (ov.classList.contains('open')) setTimeout(pull, 0); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
+    if (ov) new MutationObserver(() => { if (ov.classList.contains('open')) setTimeout(() => pull(true), 0); }).observe(ov, { attributes: true, attributeFilter: ['class'] });
     pull();
   };
 
@@ -89,7 +89,9 @@
     if (!btn) return;
     const step = btn.closest('.dialog-step');
     const src = step && step.querySelector('input.vn-date-src');
-    if (!src || src.value) return;
+    if (!src) return;
+    if (!src.value) { const sel = step.querySelectorAll('.vn-date select'); if (sel.length === 3 && sel[0].value && sel[1].value && sel[2].value) { sel[2].dispatchEvent(new Event('change', { bubbles: true })); } }
+    if (src.value) return;
     e.preventDefault();
     e.stopImmediatePropagation();
     const err = step.querySelector('.vn-date-err');

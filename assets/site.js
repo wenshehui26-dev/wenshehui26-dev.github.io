@@ -511,8 +511,9 @@ if (dateField) dateField.max = today.toISOString().slice(0, 10);
       const idx = Number(step.dataset.step);
       if (idx !== current || advancing) return; // 双击/乱序点击不跳题
       const required = step.querySelector('[required]');
-      if (required && !required.value) { required.reportValidity(); return; }
-      advancing = true;
+      if (required && !required.value) { const sel = step.querySelectorAll('.vn-date select'); if (sel.length === 3 && sel[0].value && sel[1].value && sel[2].value) sel[2].dispatchEvent(new Event('change', { bubbles: true })); }
+      if (required && !required.value) { const err = step.querySelector('.vn-date-err'); if (err) { err.textContent = '请先选好出生的年、月、日'; err.hidden = false; } else if (required.offsetParent) required.reportValidity(); return; }
+      advancing = true; setTimeout(() => { advancing = false; }, 900);
       document.dispatchEvent(new CustomEvent('birth:answered', { detail: { index: idx } }));
       if (idx + 1 < steps.length) showStep(idx + 1); else advancing = false;
     });
