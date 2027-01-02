@@ -1252,3 +1252,6 @@ html{scroll-padding-bottom:96px}
 .parallax .layer{backface-visibility:hidden}
 .bottom-nav{bottom:calc(8px + env(safe-area-inset-bottom,0px));padding:4px}
 .bottom-nav .bottom-item{height:46px}
+
+/* 2027-01-02 口型帧未下载完时空图不盖女王:透明底,底图透出 */
+.vn-mouth-frame{background:transparent!important}

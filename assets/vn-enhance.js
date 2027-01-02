@@ -779,12 +779,16 @@
     if (p.introSeq) {
       markSeen('svc:' + p.key);
       const begin = () => {
-        const line = window.BirthFlow ? window.BirthFlow.currentIntroLine() : introLines.find(l => !l.hidden);
+        let line = window.BirthFlow ? window.BirthFlow.currentIntroLine() : introLines.find(l => !l.hidden);
+        /* 兜底(2027-01-02真机): session-reset未加载/未prepare时introActive=false,
+           currentIntroLine为null,旧版直接speakIntroLine(null)死在第0句无声。自己启动开场。 */
+        if (!line && window.BirthFlow) line = window.BirthFlow.startIntro(p.introSeq);
         speakIntroLine(line);
       };
       if (p.video) { markSeen('video'); playIntroVideo(begin); }
       else begin();
     } else {
+      if (window.BirthFlow && !intro.hidden) window.BirthFlow.finishIntro(); // 同上兜底:没prepare时别停在开场句
       // 已看过开场：直达第一问（session-reset 已 reset 到第一问）
       const st = steps.find(s => !s.hidden);
       const say = st && st.querySelector('.vn-say');
