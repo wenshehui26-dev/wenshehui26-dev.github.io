@@ -1267,3 +1267,10 @@ html{scroll-padding-bottom:120px}
 .bottom-nav.is-compact{transform:translate(-50%,calc(100% + 20px))!important}
 .parallax .bg-soft img{filter:brightness(.45) saturate(1.1)!important}
 #pricing{padding-bottom:90px}
+
+/* 20270102e 录屏: 底栏标签裁字/滚动重影 */
+html{scroll-behavior:auto!important}
+.featured-card,.service-card{contain:layout style!important}
+.bottom-nav .bottom-item{height:54px!important;padding:5px 0!important;gap:2px!important;overflow:visible!important}
+.bottom-nav .bottom-item .nav-label{max-height:none!important;opacity:1!important;line-height:14px!important;overflow:visible!important}
+.bottom-nav.is-compact .bottom-item{height:54px!important}

@@ -26,9 +26,7 @@
   ].map(([sel, cats]) => ({ el: $(sel), cats: cats.split(' ') })).filter(s => s.el);
 
   const nav = $('.topic-nav');
-  if (nav) {
-    nav.innerHTML = CATS.map(c => c.k === 'match' ? '<a href="./qimen.html">奇门</a>' : `<a href="#c-${c.k}" data-cat="${c.k}"${c.k === 'home' ? ' class="active"' : ''}>${c.t}</a>`).join('');
-  }
+  // 导航已静态直出（无 JS 时锚点可达），JS 只做分类筛选，不重写防闪烁/点不动
   const head = document.createElement('div');
   head.className = 'cat-head'; head.hidden = true;
   const empty = document.createElement('section');

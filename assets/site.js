@@ -21,7 +21,7 @@ const cardData = {
 
 function renderCards(id, items) {
   const target = document.getElementById(id);
-  if (!target) return;
+  if (!target || target.children.length) return; // 静态直出已有卡，不重渲染防空白闪烁
   const lazy = id !== 'popular-cards'; // 热门卡图直接加载防空白，其余 lazy
   target.innerHTML = items.map((item, index) => `<${item.href ? 'a href="' + item.href + '"' : 'button type="button" data-open-birth'} class="service-card tone-${item.tone}${item.image ? ' has-photo' : ''}" aria-label="${item.title}：开始分析">${item.image ? `<img class="service-photo" src="/assets/cards/${item.image}?v=20270101b" alt="" decoding="async"${lazy ? ' loading="lazy"' : ' fetchpriority="low"'}>` : ''}<span class="service-index">0${index + 1}</span><span class="service-art" aria-hidden="true"><i>${item.icon}</i><b>✦</b><em></em></span><span class="service-copy"><small>${item.tag}</small><strong>${item.title}</strong><span>${item.text}</span></span><span class="service-arrow" aria-hidden="true">↗</span></${item.href ? 'a' : 'button'}>`).join('');
 }
@@ -36,7 +36,7 @@ const rankItems = [
   ['年度运势指南', '以一年为单位，整理值得留意的方向。', '年']
 ];
 const rankList = document.getElementById('rank-list');
-if (rankList) rankList.innerHTML = rankItems.map(([title, text, icon], index) => `<button class="rank-row" type="button" data-open-birth><span class="rank-art art-${index + 1}">${icon}</span><b class="rank-number">${index + 1}</b><span class="rank-copy"><strong>${title}</strong><small>${text}</small></span><span class="rank-arrow">›</span></button>`).join('');
+if (rankList && !rankList.children.length) rankList.innerHTML = rankItems.map(([title, text, icon], index) => `<button class="rank-row" type="button" data-open-birth><span class="rank-art art-${index + 1}">${icon}</span><b class="rank-number">${index + 1}</b><span class="rank-copy"><strong>${title}</strong><small>${text}</small></span><span class="rank-arrow">›</span></button>`).join('');
 
 const reviewData = [
   ['☾', '「整理得很清楚，让我更知道自己在意什么。」', '一位正在探索新方向的读者'],
@@ -44,7 +44,7 @@ const reviewData = [
   ['✦', '「像一份安静的提醒，适合慢慢读完。」', '一位命盘初学者']
 ];
 const reviewList = document.getElementById('review-list');
-if (reviewList) reviewList.innerHTML = reviewData.map(([avatar, text, byline]) => `<article class="review-card"><div class="review-meta"><span class="review-avatar">${avatar}</span><span class="stars" aria-label="五星评价">★★★★★</span><small>读者分享</small></div><p>${text}</p><div class="review-source"><span class="mini-orbit">✦</span><span><b>易知阁体验</b><small>${byline}</small></span><span class="review-next">›</span></div></article>`).join('');
+if (reviewList && !reviewList.children.length) reviewList.innerHTML = reviewData.map(([avatar, text, byline]) => `<article class="review-card"><div class="review-meta"><span class="review-avatar">${avatar}</span><span class="stars" aria-label="五星评价">★★★★★</span><small>读者分享</small></div><p>${text}</p><div class="review-source"><span class="mini-orbit">✦</span><span><b>易知阁体验</b><small>${byline}</small></span><span class="review-next">›</span></div></article>`).join('');
 
 /* 存储被禁（隐私模式 / SecurityError）时不崩：所有 storage 读写都走 safe 包装 */
 const safeStore = {
